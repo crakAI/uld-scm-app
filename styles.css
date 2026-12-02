@@ -1265,3 +1265,39 @@ button {
   color: #fff;
 }
 
+.modal-confirm-backdrop {
+  z-index: 65;
+}
+
+.modal-confirm-sheet {
+  max-width: 400px;
+}
+
+.confirm-message {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.btn-danger {
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 0.14s ease, transform 0.08s ease;
+}
+
+.btn-danger:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+

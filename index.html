@@ -296,6 +296,21 @@
     </div>
   </div>
 
+  <!-- MODAL: Confirmation Dialog -->
+  <div id="modalConfirm" class="modal-backdrop modal-confirm-backdrop" hidden>
+    <div class="modal-sheet modal-confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="modal-head">
+        <h2 id="confirmTitle" class="modal-title">Confirm</h2>
+        <button class="icon-btn" data-close-modal="modalConfirm" type="button">Cancel</button>
+      </div>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <div class="scm-action-row">
+        <button id="btnConfirmCancel" class="btn-secondary" type="button">Cancel</button>
+        <button id="btnConfirmOk" class="btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./src/app.js"></script>

@@ -269,6 +269,13 @@ function renderDetailHeader() {
   el('tabSerialCount').textContent = String(ulds.length);
   el('keypadAirlineSuffix').textContent = code;
 
+  const hasAirlineData =
+    ulds.length > 0 ||
+    store.getEffectiveCount(code) > 0 ||
+    uiState.keypadBuffer.length > 0 ||
+    uiState.markDamaged;
+  el('btnClearAirline').disabled = !hasAirlineData;
+
   const reconcileBox = el('reconcileNotice');
   if (manual !== null && manual !== ulds.length) {
     reconcileBox.hidden = false;
@@ -326,6 +333,12 @@ function renderKeypad() {
   }
 
   el('btnUndoLast').disabled = ulds.length === 0;
+  el('btnClearAirline').disabled = !(
+    ulds.length > 0 ||
+    store.getEffectiveCount(code) > 0 ||
+    buf.length > 0 ||
+    uiState.markDamaged
+  );
 
   // Recent 5 ULDs strip (with quick DMG toggle + remove)
   const recentEl = el('recentChips');
@@ -673,6 +686,21 @@ function openHistoryModal() {
   el('modalHistory').hidden = false;
 }
 
+let pendingConfirmAction = null;
+
+function openConfirmModal({ title = 'Confirm', message, confirmLabel = 'Confirm', onConfirm }) {
+  el('confirmTitle').textContent = title;
+  el('confirmMessage').textContent = message;
+  el('btnConfirmOk').textContent = confirmLabel;
+  pendingConfirmAction = onConfirm;
+  el('modalConfirm').hidden = false;
+}
+
+function closeConfirmModal() {
+  pendingConfirmAction = null;
+  el('modalConfirm').hidden = true;
+}
+
 /* Wire Up Events */
 function bindEvents() {
   store.subscribe(() => {
@@ -690,13 +718,18 @@ function bindEvents() {
   el('btnQuickDamaged').addEventListener('click', () => openSummaryModal('damaged'));
 
   el('btnResetAllHome').addEventListener('click', () => {
-    if (window.confirm('Reset ALL airline counts and AKE serials to zero?')) {
-      store.clearAllStock();
-      uiState.keypadBuffer = '';
-      uiState.markDamaged = false;
-      uiState.highlightedSerial = null;
-      showToast('All counts and serials reset to zero');
-    }
+    openConfirmModal({
+      title: 'Reset All Counts & Serials',
+      message: 'Reset ALL airline counts and AKE serials to zero?',
+      confirmLabel: 'Reset All',
+      onConfirm: () => {
+        store.clearAllStock();
+        uiState.keypadBuffer = '';
+        uiState.markDamaged = false;
+        uiState.highlightedSerial = null;
+        showToast('All counts and serials reset to zero');
+      },
+    });
   });
 
   el('btnSyncTally').addEventListener('click', () => {
@@ -710,14 +743,28 @@ function bindEvents() {
 
   el('btnClearAirline').addEventListener('click', () => {
     const code = uiState.activeAirline;
-    const count = store.getEffectiveCount(code);
-    if (count === 0) return;
-    if (window.confirm(`Clear all logged AKE units and tally for ${code}?`)) {
-      store.clearAirline(code);
-      uiState.keypadBuffer = '';
-      uiState.markDamaged = false;
-      showToast(`Cleared ${code}`);
+    const hasSaved = store.getEffectiveCount(code) > 0 || store.getULDs(code).length > 0;
+    if (!hasSaved) {
+      if (uiState.keypadBuffer.length > 0 || uiState.markDamaged) {
+        uiState.keypadBuffer = '';
+        uiState.markDamaged = false;
+        renderKeypad();
+        showToast('Cleared keypad');
+      }
+      return;
     }
+    openConfirmModal({
+      title: `Clear ${code}`,
+      message: `Clear all logged AKE units and tally for ${code}?`,
+      confirmLabel: `Clear ${code}`,
+      onConfirm: () => {
+        store.clearAirline(code);
+        uiState.keypadBuffer = '';
+        uiState.markDamaged = false;
+        uiState.highlightedSerial = null;
+        showToast(`Cleared ${code}`);
+      },
+    });
   });
 
   document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
@@ -762,7 +809,11 @@ function bindEvents() {
 
   // Desktop keyboard shortcuts when on keypad tab
   window.addEventListener('keydown', (e) => {
-    const modalOpen = !el('modalSettings').hidden || !el('modalSummary').hidden || !el('modalHistory').hidden;
+    const modalOpen =
+      !el('modalConfirm').hidden ||
+      !el('modalSettings').hidden ||
+      !el('modalSummary').hidden ||
+      !el('modalHistory').hidden;
     if (modalOpen) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
     if (uiState.activeTab !== 'keypad') return;
@@ -896,11 +947,27 @@ function bindEvents() {
   });
 
   el('btnClearShift').addEventListener('click', () => {
-    if (window.confirm('Reset ALL airline counts and AKE serials for a new shift?')) {
-      store.clearAllStock();
-      el('modalSummary').hidden = true;
-      showToast('Shift reset');
-    }
+    openConfirmModal({
+      title: 'Reset Shift',
+      message: 'Reset ALL airline counts and AKE serials for a new shift?',
+      confirmLabel: 'Reset Shift',
+      onConfirm: () => {
+        store.clearAllStock();
+        uiState.keypadBuffer = '';
+        uiState.markDamaged = false;
+        uiState.highlightedSerial = null;
+        el('modalSummary').hidden = true;
+        showToast('Shift reset');
+      },
+    });
+  });
+
+  // Confirmation modal actions
+  el('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+  el('btnConfirmOk').addEventListener('click', () => {
+    const action = pendingConfirmAction;
+    closeConfirmModal();
+    if (action) action();
   });
 
   // Settings
@@ -935,14 +1002,17 @@ function bindEvents() {
   // Close modal buttons + backdrop click
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      el(btn.dataset.closeModal).hidden = true;
+      const id = btn.dataset.closeModal;
+      if (id === 'modalConfirm') closeConfirmModal();
+      else el(id).hidden = true;
     });
   });
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target !== backdrop) return;
-      backdrop.hidden = true;
+      if (backdrop.id === 'modalConfirm') closeConfirmModal();
+      else backdrop.hidden = true;
     });
   });
 }
