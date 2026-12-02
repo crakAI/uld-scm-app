@@ -503,7 +503,6 @@ function renderSerialList() {
 function renderSCM() {
   const code = uiState.activeAirline;
   const ulds = store.getULDs(code);
-  const damagedUlds = store.getDamagedULDs(code);
   const { settings, correctionByAirline } = store.state;
   const isCorrection = Boolean(correctionByAirline[code]);
 
@@ -542,19 +541,6 @@ function renderSCM() {
     badge.className = 'badge-ok';
     badge.textContent = 'IATA SCM Valid · 5/line · No signature';
   }
-
-  // Per-airline Damaged AKE export block
-  const damagedExport = formatDamagedList({
-    station: settings.station,
-    date: settings.date,
-    time: settings.time,
-    airlineCode: code,
-    ulds: damagedUlds,
-  });
-  el('damagedScmPre').textContent = damagedExport.text;
-  const dmgBadge = el('damagedScmBadge');
-  dmgBadge.textContent = `${damagedExport.totalCount} Damaged`;
-  dmgBadge.className = damagedExport.isEmpty ? 'badge-ok mono' : 'badge-danger mono';
 }
 
 function renderSettingsAirlines() {
@@ -828,29 +814,6 @@ function bindEvents() {
     showToast(`Saved ${code} SCM to history`);
   });
 
-  // Per-airline Damaged AKE Export actions
-  el('btnCopyDamagedScm').addEventListener('click', () => {
-    copyToClipboard(el('damagedScmPre').textContent, `Copied ${uiState.activeAirline} damaged AKEs`);
-  });
-
-  el('btnEmailDamagedScm').addEventListener('click', () => {
-    const { station, date, recipientEmail } = store.state.settings;
-    const subject = formatDamagedSubject({
-      station,
-      airlineCode: uiState.activeAirline,
-      date,
-    });
-    const to = encodeURIComponent(recipientEmail || '');
-    const body = encodeURIComponent(el('damagedScmPre').textContent);
-    window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${body}`;
-  });
-
-  el('btnDownloadDamagedScm').addEventListener('click', () => {
-    const { date } = store.state.settings;
-    const filename = `${uiState.activeAirline}-damaged-ake-${date}.txt`;
-    downloadTextFile(filename, el('damagedScmPre').textContent);
-  });
-
   // Topbar Modals
   el('btnSummary').addEventListener('click', () => openSummaryModal('stock'));
   el('btnHistory').addEventListener('click', openHistoryModal);
@@ -880,6 +843,21 @@ function bindEvents() {
     const to = encodeURIComponent(recipientEmail || '');
     const body = encodeURIComponent(el('summaryDamagedPre').textContent);
     window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${body}`;
+  });
+
+  el('btnShareSummaryDamaged').addEventListener('click', async () => {
+    const { station, date } = store.state.settings;
+    const title = formatDamagedSubject({ station, date });
+    const text = el('summaryDamagedPre').textContent;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text });
+      } catch {
+        // User canceled share sheet
+      }
+    } else {
+      copyToClipboard(`${title}\n\n${text}`, 'Copied damaged AKE list');
+    }
   });
 
   el('btnDownloadSummaryDamaged').addEventListener('click', () => {
