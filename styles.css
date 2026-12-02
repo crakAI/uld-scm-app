@@ -892,6 +892,26 @@ button {
   appearance: none;
 }
 
+.field input[type="date"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: normal;
+}
+
+.field input[type="date"]::-webkit-date-and-time-value {
+  text-align: center;
+  margin: 0 auto;
+}
+
+.field input[type="date"]::-webkit-datetime-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
 .field input:focus {
   border-color: var(--accent);
   background: var(--surface);
