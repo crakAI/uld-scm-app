@@ -419,42 +419,38 @@ button {
   color: var(--success);
 }
 
-/* Home row right-side controls: iOS segmented stepper */
+/* Home row right-side controls: separated + / - stepper buttons */
 .row-controls {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .stepper {
   display: inline-flex;
   align-items: center;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
+  gap: 8px;
 }
 
 .stepper button {
-  width: 38px;
-  height: 34px;
+  width: 44px;
+  height: 42px;
   display: grid;
   place-items: center;
-  font-size: 18px;
-  font-weight: 500;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font-size: 22px;
+  font-weight: 600;
   color: var(--accent);
-  transition: background 0.1s ease;
+  touch-action: manipulation;
+  transition: background 0.1s ease, transform 0.08s ease;
 }
 
 .stepper button:active {
   background: var(--surface-pressed);
-}
-
-.stepper-divider {
-  width: 1px;
-  height: 18px;
-  background: var(--border-strong);
+  transform: scale(0.95);
 }
 
 /* Detail / Entry Workspace */

@@ -217,9 +217,6 @@ function renderAirlineList() {
       store.adjustTally(item.code, -1);
     });
 
-    const divBar = document.createElement('span');
-    divBar.className = 'stepper-divider';
-
     const plusBtn = document.createElement('button');
     plusBtn.type = 'button';
     plusBtn.setAttribute('aria-label', `Increase ${item.code} tally`);
@@ -229,7 +226,7 @@ function renderAirlineList() {
       store.adjustTally(item.code, 1);
     });
 
-    stepper.append(minusBtn, divBar, plusBtn);
+    stepper.append(minusBtn, plusBtn);
     controls.append(stepper);
     row.append(mainBtn, controls);
     listEl.appendChild(row);
