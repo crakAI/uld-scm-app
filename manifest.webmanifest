@@ -1,7 +1,7 @@
 {
   "name": "ULD Stock & SCM",
   "short_name": "ULD SCM",
-  "description": "Mobile-first AKE ULD stock counter and IATA SCM generator with fast keypad entry and camera OCR.",
+  "description": "Mobile-first AKE ULD stock counter and IATA SCM generator with fast keypad entry.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

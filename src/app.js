@@ -4,15 +4,8 @@ import {
   formatSCMSubject,
   isValidSerial,
   normalizeTime,
-  parseULDCodesFromText,
 } from './scmFormatter.js';
 import { StockStore } from './store.js';
-import {
-  CameraController,
-  preprocessImageForOCR,
-  recognizeULDsFromCanvas,
-  renderSamplePlacardCanvas,
-} from './scanner.js';
 
 const store = new StockStore();
 
@@ -23,13 +16,10 @@ const uiState = {
   keypadBuffer: '',
   searchQuery: '',
   highlightedSerial: null,
-  detectedCandidates: [],
 };
 
 const el = (id) => document.getElementById(id);
 
-const camera = new CameraController(el('cameraVideo'));
-let cameraActive = false;
 let toastTimer = null;
 let audioCtx = null;
 
@@ -185,17 +175,6 @@ function renderAirlineList() {
     const controls = document.createElement('div');
     controls.className = 'row-controls';
 
-    const scanBtn = document.createElement('button');
-    scanBtn.type = 'button';
-    scanBtn.className = 'row-scan-btn';
-    scanBtn.title = `Scan ${item.code} AKE`;
-    scanBtn.setAttribute('aria-label', `Camera scan ${item.code} AKE`);
-    scanBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`;
-    scanBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openScanModal(item.code);
-    });
-
     const stepper = document.createElement('div');
     stepper.className = 'stepper';
 
@@ -221,7 +200,7 @@ function renderAirlineList() {
     });
 
     stepper.append(minusBtn, divBar, plusBtn);
-    controls.append(scanBtn, stepper);
+    controls.append(stepper);
     row.append(mainBtn, controls);
     listEl.appendChild(row);
   }
@@ -236,7 +215,6 @@ function renderDetailHeader() {
   el('activeAirlineMeta').textContent = `${ulds.length} AKE logged`;
   el('tabSerialCount').textContent = String(ulds.length);
   el('keypadAirlineSuffix').textContent = code;
-  el('scanAirlineLabel').textContent = code;
 
   const reconcileBox = el('reconcileNotice');
   if (manual !== null && manual !== ulds.length) {
@@ -369,7 +347,7 @@ function renderSerialList() {
   const container = el('serialListContainer');
 
   if (ulds.length === 0) {
-    container.innerHTML = `<div class="empty-state">No AKE serials logged for <strong class="mono">${code}</strong> yet. Use the Keypad or Camera OCR to add units.</div>`;
+    container.innerHTML = `<div class="empty-state">No AKE serials logged for <strong class="mono">${code}</strong> yet. Use the Keypad to add units.</div>`;
     return;
   }
 
@@ -465,8 +443,6 @@ function renderSCM() {
 function renderSettingsAirlines() {
   el('settingsRecipient').value = store.state.settings.recipientEmail || '';
   el('toggleAutoAdd').checked = Boolean(store.state.settings.autoAddFiveDigits);
-  el('toggleAutoAddScan').checked = Boolean(store.state.settings.autoAddSingleScanMatch);
-  el('toggleAutoAddScanQuick').checked = Boolean(store.state.settings.autoAddSingleScanMatch);
   el('toggleSound').checked = Boolean(store.state.settings.soundFeedback);
 
   const grid = el('settingsAirlineTags');
@@ -487,133 +463,6 @@ function renderSettingsAirlines() {
       chip.appendChild(btn);
     }
     grid.appendChild(chip);
-  }
-}
-
-/* Camera & OCR Modal Logic */
-function openScanModal(targetAirline) {
-  if (typeof targetAirline === 'string' && targetAirline) {
-    uiState.activeAirline = targetAirline;
-    renderAll();
-  }
-  el('scanAirlineLabel').textContent = uiState.activeAirline;
-  uiState.detectedCandidates = [];
-  el('detectedContainer').hidden = true;
-  el('ocrTextInput').value = '';
-  el('scanStatus').textContent = '';
-  el('cameraPreviewCanvas').hidden = true;
-  el('cameraVideo').hidden = true;
-  el('cameraPlaceholder').hidden = false;
-  el('btnStartCamera').hidden = false;
-  el('btnCaptureFrame').hidden = true;
-  el('btnTorch').hidden = true;
-  el('modalScan').hidden = false;
-}
-
-function closeScanModal() {
-  camera.stop();
-  cameraActive = false;
-  el('modalScan').hidden = true;
-}
-
-function renderDetectedCandidates() {
-  const container = el('detectedContainer');
-  const listEl = el('detectedList');
-  if (uiState.detectedCandidates.length === 0) {
-    container.hidden = true;
-    return;
-  }
-
-  container.hidden = false;
-  listEl.innerHTML = '';
-
-  uiState.detectedCandidates.forEach((cand, idx) => {
-    const existing = store.getULDs(cand.airlineCode).some((u) => u.serial === cand.serial);
-    const mismatchAirline = cand.airlineCode !== uiState.activeAirline;
-
-    const row = document.createElement('label');
-    row.className = 'detected-item';
-    row.style.cursor = 'pointer';
-
-    const left = document.createElement('div');
-    left.style.display = 'flex';
-    left.style.alignItems = 'center';
-    left.style.gap = '10px';
-
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = cand.selected && !existing;
-    cb.disabled = existing;
-    cb.addEventListener('change', () => {
-      uiState.detectedCandidates[idx].selected = cb.checked;
-    });
-
-    const textWrap = document.createElement('div');
-    textWrap.innerHTML = `<div class="mono" style="font-weight:700;">AKE${cand.serial}${cand.airlineCode}</div>`;
-
-    left.append(cb, textWrap);
-
-    const right = document.createElement('div');
-    if (existing) {
-      right.innerHTML = '<span class="badge-warn">Duplicate</span>';
-    } else if (mismatchAirline) {
-      right.innerHTML = `<span class="badge-warn">Routes to ${cand.airlineCode}</span>`;
-    } else {
-      right.innerHTML = '<span class="badge-ok">Ready</span>';
-    }
-
-    row.append(left, right);
-    listEl.appendChild(row);
-  });
-}
-
-function applyParsedCandidates(candidates, statusMessage, { allowAutoAdd = false } = {}) {
-  uiState.detectedCandidates = candidates.map((c) => ({ ...c, selected: true }));
-
-  if (allowAutoAdd && store.state.settings.autoAddSingleScanMatch && candidates.length === 1) {
-    const only = candidates[0];
-    const isDuplicate = store.getULDs(only.airlineCode).some((u) => u.serial === only.serial);
-    const sameAirline = only.airlineCode === uiState.activeAirline;
-
-    if (!isDuplicate && sameAirline) {
-      const res = store.addULD(only.airlineCode, only.serial, 'scan');
-      if (res.ok) {
-        playTone('ok');
-        const total = store.getULDs(only.airlineCode).length;
-        showToast(`Auto-added AKE${only.serial}${only.airlineCode} (#${total})`);
-        closeScanModal();
-        return;
-      }
-    }
-  }
-
-  el('scanStatus').textContent = statusMessage;
-  renderDetectedCandidates();
-}
-
-async function runOcrOnImageSource(source, cropCenterBand) {
-  el('scanStatus').textContent = 'Reading ULD text...';
-  try {
-    const processed = preprocessImageForOCR(source, { cropCenterBand });
-    const preview = el('cameraPreviewCanvas');
-    preview.width = processed.width;
-    preview.height = processed.height;
-    preview.getContext('2d').drawImage(processed, 0, 0);
-    preview.hidden = false;
-    el('cameraVideo').hidden = true;
-    el('cameraPlaceholder').hidden = true;
-
-    const { rawText, candidates } = await recognizeULDsFromCanvas(processed, uiState.activeAirline);
-    if (rawText) {
-      el('ocrTextInput').value = rawText;
-    }
-    if (candidates.length > 0) {
-      applyParsedCandidates(candidates, `Found ${candidates.length} ULD code(s)`, { allowAutoAdd: true });
-    } else {
-      applyParsedCandidates([], 'No ULD matched — edit text below or retry closer');
-    }
-  } catch (err) {
-    el('scanStatus').textContent = `${err.message} — use iOS Live Text box below`;
   }
 }
 
@@ -737,7 +586,7 @@ function bindEvents() {
 
   // Desktop keyboard shortcuts when on keypad tab
   window.addEventListener('keydown', (e) => {
-    const modalOpen = !el('modalScan').hidden || !el('modalSettings').hidden || !el('modalSummary').hidden || !el('modalHistory').hidden;
+    const modalOpen = !el('modalSettings').hidden || !el('modalSummary').hidden || !el('modalHistory').hidden;
     if (modalOpen) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
     if (uiState.activeTab !== 'keypad') return;
@@ -818,95 +667,6 @@ function bindEvents() {
     showToast(`Saved ${code} SCM to history`);
   });
 
-  // Scanner modal triggers
-  el('btnOpenScan').addEventListener('click', openScanModal);
-  el('btnScanFromKeypad').addEventListener('click', openScanModal);
-
-  el('btnStartCamera').addEventListener('click', async () => {
-    el('scanStatus').textContent = 'Starting rear camera...';
-    try {
-      const hasTorch = await camera.start();
-      cameraActive = true;
-      el('cameraPlaceholder').hidden = true;
-      el('cameraPreviewCanvas').hidden = true;
-      el('cameraVideo').hidden = false;
-      el('btnStartCamera').hidden = true;
-      el('btnCaptureFrame').hidden = false;
-      el('btnTorch').hidden = !hasTorch;
-      el('scanStatus').textContent = 'Align AKE stencil inside frame';
-    } catch (err) {
-      el('scanStatus').textContent = `${err.message} — use Photo/Upload or iOS Live Text`;
-    }
-  });
-
-  el('btnCaptureFrame').addEventListener('click', async () => {
-    if (!cameraActive) return;
-    await runOcrOnImageSource(el('cameraVideo'), true);
-    camera.stop();
-    cameraActive = false;
-    el('btnStartCamera').hidden = false;
-    el('btnCaptureFrame').hidden = true;
-    el('btnTorch').hidden = true;
-  });
-
-  el('btnTorch').addEventListener('click', async () => {
-    const on = await camera.toggleTorch();
-    el('btnTorch').textContent = `Torch: ${on ? 'On' : 'Off'}`;
-  });
-
-  el('inputPhotoFile').addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(img.src);
-      runOcrOnImageSource(img, false);
-    };
-    img.src = URL.createObjectURL(file);
-    e.target.value = '';
-  });
-
-  el('btnTestPlacard').addEventListener('click', () => {
-    camera.stop();
-    cameraActive = false;
-    const canvas = el('cameraPreviewCanvas');
-    const sample = renderSamplePlacardCanvas(canvas, uiState.activeAirline);
-    canvas.hidden = false;
-    el('cameraVideo').hidden = true;
-    el('cameraPlaceholder').hidden = true;
-    el('btnStartCamera').hidden = false;
-    el('btnCaptureFrame').hidden = true;
-    el('ocrTextInput').value = sample.codeText;
-    const candidates = parseULDCodesFromText(sample.codeText, uiState.activeAirline);
-    applyParsedCandidates(candidates, `Simulated scan: ${sample.codeText}`, { allowAutoAdd: true });
-  });
-
-  el('btnParseText').addEventListener('click', () => {
-    const raw = el('ocrTextInput').value;
-    const candidates = parseULDCodesFromText(raw, uiState.activeAirline);
-    applyParsedCandidates(
-      candidates,
-      candidates.length > 0 ? `Extracted ${candidates.length} ULD code(s)` : 'No valid AKE serials found',
-      { allowAutoAdd: true }
-    );
-  });
-
-  el('btnAddDetected').addEventListener('click', () => {
-    let added = 0;
-    for (const c of uiState.detectedCandidates) {
-      if (!c.selected) continue;
-      const res = store.addULD(c.airlineCode, c.serial, 'scan');
-      if (res.ok) added++;
-    }
-    if (added > 0) {
-      playTone('ok');
-      showToast(`Added ${added} scanned AKE unit${added === 1 ? '' : 's'}`);
-      closeScanModal();
-    } else {
-      showToast('No new ULDs selected');
-    }
-  });
-
   // Topbar Modals
   el('btnSummary').addEventListener('click', openSummaryModal);
   el('btnHistory').addEventListener('click', openHistoryModal);
@@ -934,12 +694,6 @@ function bindEvents() {
   el('toggleAutoAdd').addEventListener('change', (e) => {
     store.updateSettings({ autoAddFiveDigits: e.target.checked });
   });
-  el('toggleAutoAddScan').addEventListener('change', (e) => {
-    store.updateSettings({ autoAddSingleScanMatch: e.target.checked });
-  });
-  el('toggleAutoAddScanQuick').addEventListener('change', (e) => {
-    store.updateSettings({ autoAddSingleScanMatch: e.target.checked });
-  });
   el('toggleSound').addEventListener('change', (e) => {
     store.updateSettings({ soundFeedback: e.target.checked });
   });
@@ -964,17 +718,14 @@ function bindEvents() {
   // Close modal buttons + backdrop click
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.closeModal;
-      if (id === 'modalScan') closeScanModal();
-      else el(id).hidden = true;
+      el(btn.dataset.closeModal).hidden = true;
     });
   });
 
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target !== backdrop) return;
-      if (backdrop.id === 'modalScan') closeScanModal();
-      else backdrop.hidden = true;
+      backdrop.hidden = true;
     });
   });
 }

@@ -1,5 +1,5 @@
 /**
- * Pure IATA SCM (Stock Control Message) formatting and ULD OCR parsing utilities.
+ * Pure IATA SCM (Stock Control Message) formatting utilities.
  * Designed with zero DOM dependencies so it ports 1-to-1 to a Swift `SCMFormatter` struct.
  */
 
@@ -151,117 +151,6 @@ export function formatSCMMessage({
     totalCount,
     isEmpty: false,
   };
-}
-
-/**
- * Fix common OCR letter-to-digit confusions inside the numeric serial slot.
- */
-function fixOcrSerialDigits(token) {
-  const map = {
-    O: '0', Q: '0', D: '0',
-    I: '1', L: '1', '|': '1',
-    Z: '2',
-    S: '5',
-    G: '6',
-    T: '7',
-    B: '8',
-  };
-  return token
-    .toUpperCase()
-    .split('')
-    .map((ch) => (map[ch] !== undefined ? map[ch] : ch))
-    .join('');
-}
-
-/**
- * Extract ULD candidates from OCR text, pasted SCM messages, or iOS Live Text scans.
- * Returns deduplicated list of { uldType, serial, airlineCode, source }.
- */
-export function parseULDCodesFromText(rawText, defaultAirlineCode = '') {
-  if (!rawText || typeof rawText !== 'string') return [];
-
-  const text = rawText.toUpperCase();
-  const found = [];
-  const seenKeys = new Set();
-  const seenExplicitSerials = new Set();
-  const fallbackOwner = normalizeAirlineCode(defaultAirlineCode);
-
-  const pushCandidate = (serial, airlineCode, source, isExplicitOwner = true) => {
-    const cleanSerial = normalizeSerial(serial);
-    const cleanOwner = normalizeAirlineCode(airlineCode || fallbackOwner);
-    if (!isValidSerial(cleanSerial) || !isValidAirlineCode(cleanOwner)) return;
-    if (!isExplicitOwner && seenExplicitSerials.has(cleanSerial)) return;
-    const key = `${DEFAULT_ULD_TYPE}-${cleanSerial}-${cleanOwner}`;
-    if (seenKeys.has(key)) return;
-    seenKeys.add(key);
-    if (isExplicitOwner) seenExplicitSerials.add(cleanSerial);
-    found.push({
-      uldType: DEFAULT_ULD_TYPE,
-      serial: cleanSerial,
-      airlineCode: cleanOwner,
-      source,
-    });
-  };
-
-  // 1. Parse formatted SCM lines like .AKE51937VN/50251VN/55313VN.T03
-  const scmLineRegex = /\.?AKE([A-Z0-9/.\s-]+?)(?:\.T\d{2}|$)/gm;
-  let scmMatch;
-  while ((scmMatch = scmLineRegex.exec(text)) !== null) {
-    const segment = scmMatch[1];
-    // Split on slash or accidental period between ULD tokens (handles typos like .50366VN)
-    const tokens = segment.split(/[\/.\s]+/).filter(Boolean);
-    for (const tok of tokens) {
-      const m = tok.match(/^([0-9OQDIILZSTGB]{4,5})([A-Z0-9]{2})$/);
-      if (m) {
-        const serial = fixOcrSerialDigits(m[1]);
-        if (isValidSerial(serial)) {
-          pushCandidate(serial, m[2], 'scm', true);
-        }
-      }
-    }
-  }
-
-  // 2. Parse full stenciled ULD codes with optional spaces/hyphens: "AKE 51937 VN", "AKE-51937-VN"
-  const fullRegex = /\bAKE[\s\-_]*([0-9OQDILZSTGB]{4,5})[\s\-_]*([A-Z0-9]{2})\b/g;
-  let fullMatch;
-  while ((fullMatch = fullRegex.exec(text)) !== null) {
-    const serial = fixOcrSerialDigits(fullMatch[1]);
-    if (isValidSerial(serial)) {
-      pushCandidate(serial, fullMatch[2], 'full', true);
-    }
-  }
-
-  // 3. Parse serial + owner pairs like "51937VN" or "51937 VN"
-  const serialOwnerRegex = /\b([0-9]{4,5})[\s\-]?([A-Z][A-Z0-9]|[0-9][A-Z])\b/g;
-  let soMatch;
-  while ((soMatch = serialOwnerRegex.exec(text)) !== null) {
-    const candidateOwner = soMatch[2];
-    if (/^T\d$/.test(candidateOwner)) continue;
-    pushCandidate(soMatch[1], candidateOwner, 'pair', true);
-  }
-
-  // 4. Parse "AKE 51937" without visible owner code (assign to active airline if available)
-  if (fallbackOwner) {
-    const typeSerialRegex = /\bAKE[\s\-_]*([0-9OQDILZSTGB]{4,5})\b/g;
-    let m;
-    while ((m = typeSerialRegex.exec(text)) !== null) {
-      const serial = fixOcrSerialDigits(m[1]);
-      if (isValidSerial(serial)) {
-        pushCandidate(serial, fallbackOwner, 'prefix', false);
-      }
-    }
-  }
-
-  // 5. If nothing found yet and we have a default airline, extract standalone 5-digit serials
-  if (found.length === 0 && fallbackOwner) {
-    const bareSerialRegex = /\b(\d{5})\b/g;
-    let bareMatch;
-    while ((bareMatch = bareSerialRegex.exec(text)) !== null) {
-      pushCandidate(bareMatch[1], fallbackOwner, 'serial', false);
-    }
-  }
-
-  return found;
 }
 
 /**

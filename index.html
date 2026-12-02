@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ULD SCM" />
-  <meta name="description" content="Mobile-first ULD stock counter and IATA SCM generator for AKE containers with fast keypad entry and camera OCR." />
+  <meta name="description" content="Mobile-first ULD stock counter and IATA SCM generator for AKE containers with fast keypad entry." />
   <title>ULD Stock &amp; SCM — AKE Load Control</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -59,7 +59,6 @@
             </div>
           </div>
           <div style="display:flex; gap:6px;">
-            <button id="btnOpenScan" class="icon-btn primary" type="button">Scan</button>
             <button id="btnClearAirline" class="icon-btn danger-ghost" type="button">Clear</button>
           </div>
         </div>
@@ -107,7 +106,6 @@
 
           <div class="keypad-actions">
             <button id="btnAddSerial" class="btn-primary mono" type="button" disabled>Add AKE</button>
-            <button id="btnScanFromKeypad" class="btn-secondary" type="button">Camera OCR</button>
           </div>
 
           <div id="recentChips" class="recent-chips" hidden></div>
@@ -175,64 +173,6 @@
     </main>
   </div>
 
-  <!-- MODAL: Camera Scan / OCR -->
-  <div id="modalScan" class="modal-backdrop" hidden>
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
-      <div class="modal-head">
-        <h2 id="scanTitle" class="modal-title">Camera Scan / OCR (<span id="scanAirlineLabel" class="mono">VN</span>)</h2>
-        <button class="icon-btn" data-close-modal="modalScan" type="button">Close</button>
-      </div>
-
-      <div class="camera-stage" id="cameraStage">
-        <video id="cameraVideo" playsinline muted hidden></video>
-        <canvas id="cameraPreviewCanvas" hidden></canvas>
-        <div id="cameraPlaceholder" style="text-align:center; padding:18px; color:#cbd5e1; font-size:13px;">
-          Aim at an AKE stencil or take/upload a photo
-        </div>
-        <div class="camera-reticle">
-          <span class="mono">ALIGN: AKE 00000 XX</span>
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
-        <button id="btnStartCamera" class="btn-primary" style="height:44px;" type="button">Start Camera</button>
-        <button id="btnCaptureFrame" class="btn-primary" style="height:44px;" type="button" hidden>Capture &amp; Read</button>
-        <label class="btn-secondary" style="height:44px; cursor:pointer;">
-          Photo / Upload
-          <input id="inputPhotoFile" type="file" accept="image/*" capture="environment" hidden />
-        </label>
-      </div>
-
-      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;">
-        <button id="btnTorch" class="pill-btn" type="button" hidden>Torch: Off</button>
-        <button id="btnTestPlacard" class="pill-btn" type="button">Test Sample Stencil</button>
-        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-secondary);">
-          <input id="toggleAutoAddScanQuick" type="checkbox" checked />
-          Auto-add 1 match
-        </label>
-        <span id="scanStatus" style="font-size:12px; color:var(--text-muted); margin-left:auto;"></span>
-      </div>
-
-      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-        <label for="ocrTextInput" style="display:block; font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">
-          iOS Live Text / Paste ULD Text or Previous SCM
-        </label>
-        <textarea id="ocrTextInput" class="search-input mono" style="height:74px; padding:8px 10px; resize:vertical;" placeholder="Tap here on iPhone → Scan Text, or paste AKE51937VN / SCM lines..."></textarea>
-        <div style="display:flex; justify-content:flex-end; margin-top:6px;">
-          <button id="btnParseText" class="pill-btn active" type="button">Extract ULD Codes</button>
-        </div>
-      </div>
-
-      <div id="detectedContainer" hidden>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:12px;">
-          <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Detected ULDs</span>
-          <button id="btnAddDetected" class="icon-btn primary" type="button">Add Selected</button>
-        </div>
-        <div id="detectedList" class="detected-list"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: Daily Summary -->
   <div id="modalSummary" class="modal-backdrop" hidden>
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
@@ -279,17 +219,6 @@
         </div>
         <label class="switch">
           <input id="toggleAutoAdd" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="toggle-row">
-        <div>
-          <div style="font-weight:600; font-size:14px;">Auto-add single clean scan</div>
-          <div style="font-size:12px; color:var(--text-muted);">Logs photo/OCR match automatically when 1 non-duplicate matches airline</div>
-        </div>
-        <label class="switch">
-          <input id="toggleAutoAddScan" type="checkbox" checked />
           <span class="slider"></span>
         </label>
       </div>

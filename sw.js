@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uld-scm-pwa-v6';
+const CACHE_NAME = 'uld-scm-pwa-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,6 @@ const CORE_ASSETS = [
   './src/app.js',
   './src/scmFormatter.js',
   './src/store.js',
-  './src/scanner.js',
 ];
 
 self.addEventListener('install', (event) => {

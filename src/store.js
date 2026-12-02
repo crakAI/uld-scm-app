@@ -34,7 +34,6 @@ function createDefaultState() {
       time: '0600',
       recipientEmail: '',
       autoAddFiveDigits: true,
-      autoAddSingleScanMatch: true,
       soundFeedback: false,
       theme: 'auto', // 'auto' | 'light' | 'dark'
     },

@@ -418,32 +418,12 @@ button {
   color: var(--success);
 }
 
-/* Home row right-side controls: camera scan + iOS segmented stepper */
+/* Home row right-side controls: iOS segmented stepper */
 .row-controls {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-}
-
-.row-scan-btn {
-  width: 38px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  transition: background 0.12s ease, transform 0.08s ease;
-}
-
-.row-scan-btn:hover {
-  background: var(--surface-pressed);
-}
-
-.row-scan-btn:active {
-  transform: scale(0.95);
 }
 
 .stepper {
@@ -702,7 +682,7 @@ button {
 
 .keypad-actions {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 10px;
 }
@@ -1085,66 +1065,6 @@ button {
   margin: 0;
   font-size: 17px;
   font-weight: 700;
-}
-
-/* Camera Viewfinder */
-.camera-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #0b1220;
-  border: 1px solid var(--border);
-  display: grid;
-  place-items: center;
-}
-
-.camera-stage video, .camera-stage canvas {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.camera-reticle {
-  position: absolute;
-  inset: 28% 8%;
-  border: 2px solid #38bdf8;
-  border-radius: 10px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 6px;
-}
-
-.camera-reticle span {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #e0f2fe;
-  background: rgba(15, 23, 42, 0.72);
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.detected-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.detected-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
 }
 
 /* Toast */
