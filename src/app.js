@@ -1,5 +1,7 @@
 import {
   formatDailySummary,
+  formatDamagedList,
+  formatDamagedSubject,
   formatSCMMessage,
   formatSCMSubject,
   isValidSerial,
@@ -14,7 +16,10 @@ const uiState = {
   activeTab: 'keypad', // 'keypad' | 'serials' | 'scm'
   mobileView: 'list',  // 'list' | 'detail'
   keypadBuffer: '',
+  markDamaged: false,
   searchQuery: '',
+  serialFilter: 'all', // 'all' | 'damaged'
+  summaryTab: 'stock', // 'stock' | 'damaged'
   highlightedSerial: null,
 };
 
@@ -77,6 +82,19 @@ async function copyToClipboard(text, label = 'Copied') {
   }
 }
 
+function downloadTextFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${filename}`);
+}
+
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', store.state.settings.theme || 'auto');
   document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
@@ -112,10 +130,13 @@ function renderAll() {
 function renderAirlineList() {
   const summaries = store.getAllAirlineSummaries();
   const grandTotal = summaries.reduce((acc, s) => acc + s.effectiveCount, 0);
+  const grandDamaged = summaries.reduce((acc, s) => acc + s.damagedCount, 0);
   const activeCount = summaries.filter((s) => s.effectiveCount > 0).length;
 
   el('grandTotal').textContent = String(grandTotal);
   el('activeAirlinesCount').textContent = `${activeCount} / ${summaries.length}`;
+  el('grandDamaged').textContent = String(grandDamaged);
+  el('btnQuickDamaged').hidden = grandDamaged === 0;
 
   const listEl = el('airlineList');
   listEl.innerHTML = '';
@@ -132,6 +153,8 @@ function renderAirlineList() {
       uiState.activeAirline = item.code;
       uiState.mobileView = 'detail';
       uiState.keypadBuffer = '';
+      uiState.markDamaged = false;
+      uiState.serialFilter = 'all';
       uiState.highlightedSerial = null;
       renderAll();
     });
@@ -167,6 +190,13 @@ function renderAirlineList() {
       subDiv.textContent = 'Count only · tap for SCM';
     } else {
       subDiv.textContent = 'Tap for keypad / SCM';
+    }
+
+    if (item.damagedCount > 0) {
+      const dmgBadge = document.createElement('span');
+      dmgBadge.className = 'badge-danger mono';
+      dmgBadge.textContent = `${item.damagedCount} DMG`;
+      subDiv.appendChild(dmgBadge);
     }
 
     infoDiv.append(codeSpan, subDiv);
@@ -209,10 +239,14 @@ function renderAirlineList() {
 function renderDetailHeader() {
   const code = uiState.activeAirline;
   const ulds = store.getULDs(code);
+  const damagedCount = store.getDamagedULDs(code).length;
   const manual = store.getManualTally(code);
 
   el('activeAirlineCode').textContent = code;
-  el('activeAirlineMeta').textContent = `${ulds.length} AKE logged`;
+  el('activeAirlineMeta').textContent =
+    damagedCount > 0
+      ? `${ulds.length} AKE logged · ${damagedCount} DMG`
+      : `${ulds.length} AKE logged`;
   el('tabSerialCount').textContent = String(ulds.length);
   el('keypadAirlineSuffix').textContent = code;
 
@@ -228,8 +262,8 @@ function renderDetailHeader() {
     reconcileBox.hidden = true;
   }
 
-  // Toggle tab panels
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+  // Toggle workspace tab panels
+  document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     const active = btn.dataset.tab === uiState.activeTab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -254,16 +288,27 @@ function renderKeypad() {
   }
 
   const valid = isValidSerial(buf);
-  display.classList.toggle('ready', valid);
+  display.classList.toggle('ready', valid && !uiState.markDamaged);
+  display.classList.toggle('damaged', uiState.markDamaged);
   display.classList.remove('error');
+
+  el('toggleDamagedEntry').checked = uiState.markDamaged;
+  el('damagedToggleBar').classList.toggle('active', uiState.markDamaged);
+  el('damagedHint').textContent = store.state.settings.autoAddFiveDigits
+    ? 'Tick before 5th digit (or tap DMG below)'
+    : 'Applies when you tap Add AKE';
 
   const addBtn = el('btnAddSerial');
   addBtn.disabled = !valid;
-  addBtn.textContent = valid ? `Add AKE${buf}${code}` : `Add AKE · ${code}`;
+  if (valid) {
+    addBtn.textContent = uiState.markDamaged ? `Add AKE${buf}${code} (DMG)` : `Add AKE${buf}${code}`;
+  } else {
+    addBtn.textContent = uiState.markDamaged ? `Add Damaged AKE · ${code}` : `Add AKE · ${code}`;
+  }
 
   el('btnUndoLast').disabled = ulds.length === 0;
 
-  // Recent 5 ULDs strip
+  // Recent 5 ULDs strip (with quick DMG toggle + remove)
   const recentEl = el('recentChips');
   if (ulds.length === 0) {
     recentEl.hidden = true;
@@ -273,8 +318,26 @@ function renderKeypad() {
     const recent = ulds.slice(-5).reverse();
     for (const item of recent) {
       const chip = document.createElement('span');
-      chip.className = 'uld-chip mono';
+      chip.className = `uld-chip mono${item.damaged ? ' damaged' : ''}`;
       chip.innerHTML = `<span>AKE${item.serial}${item.airlineCode}</span>`;
+
+      const dmgBtn = document.createElement('button');
+      dmgBtn.type = 'button';
+      dmgBtn.className = 'chip-dmg-btn mono';
+      dmgBtn.title = item.damaged ? 'Clear damaged mark' : 'Mark as damaged';
+      dmgBtn.setAttribute('aria-label', `${item.damaged ? 'Unmark' : 'Mark'} AKE${item.serial}${item.airlineCode} damaged`);
+      dmgBtn.textContent = 'DMG';
+      dmgBtn.addEventListener('click', () => {
+        const updated = store.toggleULDDamaged(code, item.id);
+        if (updated) {
+          showToast(
+            updated.damaged
+              ? `Marked AKE${updated.serial}${updated.airlineCode} as damaged`
+              : `Cleared damaged mark on AKE${updated.serial}${updated.airlineCode}`
+          );
+        }
+      });
+
       const del = document.createElement('button');
       del.type = 'button';
       del.setAttribute('aria-label', `Remove AKE${item.serial}${item.airlineCode}`);
@@ -283,7 +346,8 @@ function renderKeypad() {
         store.removeULD(code, item.id);
         showToast(`Removed AKE${item.serial}${item.airlineCode}`);
       });
-      chip.appendChild(del);
+
+      chip.append(dmgBtn, del);
       recentEl.appendChild(chip);
     }
   }
@@ -292,7 +356,8 @@ function renderKeypad() {
 function commitKeypadSerial() {
   const code = uiState.activeAirline;
   const serial = uiState.keypadBuffer;
-  const res = store.addULD(code, serial, 'keypad');
+  const isDamaged = uiState.markDamaged;
+  const res = store.addULD(code, serial, 'keypad', { damaged: isDamaged });
   if (!res.ok) {
     el('uldDisplay').classList.add('error');
     setKeypadFeedback(res.message, res.reason === 'duplicate' ? 'warn' : 'err');
@@ -306,10 +371,16 @@ function commitKeypadSerial() {
   }
 
   uiState.keypadBuffer = '';
+  uiState.markDamaged = false;
   uiState.highlightedSerial = null;
   playTone('ok');
   const count = store.getULDs(code).length;
-  setKeypadFeedback(`Logged AKE${res.record.serial}${code} (#${count})`, 'ok');
+  setKeypadFeedback(
+    isDamaged
+      ? `Logged AKE${res.record.serial}${code} as DAMAGED (#${count})`
+      : `Logged AKE${res.record.serial}${code} (#${count})`,
+    isDamaged ? 'warn' : 'ok'
+  );
   renderAll();
 }
 
@@ -343,8 +414,14 @@ function handleKeyInput(key) {
 function renderSerialList() {
   const code = uiState.activeAirline;
   const ulds = store.getULDs(code);
+  const damagedCount = store.getDamagedULDs(code).length;
   const query = uiState.searchQuery.trim().toUpperCase();
   const container = el('serialListContainer');
+
+  el('serialDamagedCount').textContent = String(damagedCount);
+  document.querySelectorAll('[data-serial-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.serialFilter === uiState.serialFilter);
+  });
 
   if (ulds.length === 0) {
     container.innerHTML = `<div class="empty-state">No AKE serials logged for <strong class="mono">${code}</strong> yet. Use the Keypad to add units.</div>`;
@@ -354,13 +431,17 @@ function renderSerialList() {
   const filtered = ulds
     .map((item, idx) => ({ item, index: idx + 1 }))
     .filter(({ item }) => {
+      if (uiState.serialFilter === 'damaged' && !item.damaged) return false;
       if (!query) return true;
       const full = `AKE${item.serial}${item.airlineCode}`;
       return full.includes(query) || item.serial.includes(query);
     });
 
   if (filtered.length === 0) {
-    container.innerHTML = `<div class="empty-state">No serials match "${query}".</div>`;
+    container.innerHTML =
+      uiState.serialFilter === 'damaged' && !query
+        ? `<div class="empty-state">No damaged AKEs marked for <strong class="mono">${code}</strong>.</div>`
+        : `<div class="empty-state">No serials match "${query}".</div>`;
     return;
   }
 
@@ -369,15 +450,36 @@ function renderSerialList() {
 
   for (const { item, index } of filtered) {
     const row = document.createElement('div');
-    row.className = `serial-item${uiState.highlightedSerial === item.serial ? ' highlight' : ''}`;
+    const classes = ['serial-item'];
+    if (item.damaged) classes.push('damaged');
+    if (uiState.highlightedSerial === item.serial) classes.push('highlight');
+    row.className = classes.join(' ');
 
     const left = document.createElement('div');
     left.className = 'serial-num';
     left.innerHTML = `
       <span class="serial-index mono">${index}</span>
       <span class="serial-code mono">AKE${item.serial}${item.airlineCode}</span>
-      <span class="method-tag">${item.method}</span>
+      ${item.damaged ? '<span class="badge-danger mono">DMG</span>' : `<span class="method-tag">${item.method}</span>`}
     `;
+
+    const actions = document.createElement('div');
+    actions.className = 'serial-actions';
+
+    const dmgBtn = document.createElement('button');
+    dmgBtn.type = 'button';
+    dmgBtn.className = `pill-btn${item.damaged ? ' dmg-active' : ''}`;
+    dmgBtn.textContent = item.damaged ? 'Damaged' : 'Mark DMG';
+    dmgBtn.addEventListener('click', () => {
+      const updated = store.toggleULDDamaged(code, item.id);
+      if (updated) {
+        showToast(
+          updated.damaged
+            ? `Marked AKE${updated.serial}${updated.airlineCode} as damaged`
+            : `Cleared damaged mark on AKE${updated.serial}${updated.airlineCode}`
+        );
+      }
+    });
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
@@ -389,7 +491,8 @@ function renderSerialList() {
       showToast(`Removed AKE${item.serial}${item.airlineCode}`);
     });
 
-    row.append(left, delBtn);
+    actions.append(dmgBtn, delBtn);
+    row.append(left, actions);
     list.appendChild(row);
   }
 
@@ -400,6 +503,7 @@ function renderSerialList() {
 function renderSCM() {
   const code = uiState.activeAirline;
   const ulds = store.getULDs(code);
+  const damagedUlds = store.getDamagedULDs(code);
   const { settings, correctionByAirline } = store.state;
   const isCorrection = Boolean(correctionByAirline[code]);
 
@@ -438,6 +542,19 @@ function renderSCM() {
     badge.className = 'badge-ok';
     badge.textContent = 'IATA SCM Valid · 5/line · No signature';
   }
+
+  // Per-airline Damaged AKE export block
+  const damagedExport = formatDamagedList({
+    station: settings.station,
+    date: settings.date,
+    time: settings.time,
+    airlineCode: code,
+    ulds: damagedUlds,
+  });
+  el('damagedScmPre').textContent = damagedExport.text;
+  const dmgBadge = el('damagedScmBadge');
+  dmgBadge.textContent = `${damagedExport.totalCount} Damaged`;
+  dmgBadge.className = damagedExport.isEmpty ? 'badge-ok mono' : 'badge-danger mono';
 }
 
 function renderSettingsAirlines() {
@@ -467,14 +584,38 @@ function renderSettingsAirlines() {
 }
 
 /* Modals: Summary & History */
-function openSummaryModal() {
+function renderSummaryModalContent() {
+  const { station, date, time } = store.state.settings;
   const text = formatDailySummary({
-    station: store.state.settings.station,
-    date: store.state.settings.date,
-    time: store.state.settings.time,
+    station,
+    date,
+    time,
     airlines: store.getAllAirlineSummaries(),
   });
+  const allDamaged = store.getAllDamagedULDs();
+  const damagedReport = formatDamagedList({
+    station,
+    date,
+    time,
+    ulds: allDamaged,
+  });
+
   el('summaryPre').textContent = text;
+  el('summaryDamagedPre').textContent = damagedReport.text;
+  el('summaryDamagedCount').textContent = String(damagedReport.totalCount);
+
+  document.querySelectorAll('.summary-tab-btn[data-summary-tab]').forEach((btn) => {
+    const active = btn.dataset.summaryTab === uiState.summaryTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  el('summaryPanelStock').hidden = uiState.summaryTab !== 'stock';
+  el('summaryPanelDamaged').hidden = uiState.summaryTab !== 'damaged';
+}
+
+function openSummaryModal(initialTab = 'stock') {
+  uiState.summaryTab = initialTab;
+  renderSummaryModalContent();
   el('modalSummary').hidden = false;
 }
 
@@ -529,12 +670,19 @@ function openHistoryModal() {
 
 /* Wire Up Events */
 function bindEvents() {
-  store.subscribe(renderAll);
+  store.subscribe(() => {
+    renderAll();
+    if (!el('modalSummary').hidden) {
+      renderSummaryModalContent();
+    }
+  });
 
   el('btnBack').addEventListener('click', () => {
     uiState.mobileView = 'list';
     renderAll();
   });
+
+  el('btnQuickDamaged').addEventListener('click', () => openSummaryModal('damaged'));
 
   el('btnSyncTally').addEventListener('click', () => {
     const code = uiState.activeAirline;
@@ -552,15 +700,21 @@ function bindEvents() {
     if (window.confirm(`Clear all logged AKE units and tally for ${code}?`)) {
       store.clearAirline(code);
       uiState.keypadBuffer = '';
+      uiState.markDamaged = false;
       showToast(`Cleared ${code}`);
     }
   });
 
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+  document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       uiState.activeTab = btn.dataset.tab;
       renderAll();
     });
+  });
+
+  el('toggleDamagedEntry').addEventListener('change', (e) => {
+    uiState.markDamaged = e.target.checked;
+    renderKeypad();
   });
 
   el('keypadGrid').addEventListener('click', (e) => {
@@ -582,6 +736,13 @@ function bindEvents() {
   el('serialSearch').addEventListener('input', (e) => {
     uiState.searchQuery = e.target.value;
     renderSerialList();
+  });
+
+  document.querySelectorAll('[data-serial-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.serialFilter = btn.dataset.serialFilter;
+      renderSerialList();
+    });
   });
 
   // Desktop keyboard shortcuts when on keypad tab
@@ -667,16 +828,64 @@ function bindEvents() {
     showToast(`Saved ${code} SCM to history`);
   });
 
+  // Per-airline Damaged AKE Export actions
+  el('btnCopyDamagedScm').addEventListener('click', () => {
+    copyToClipboard(el('damagedScmPre').textContent, `Copied ${uiState.activeAirline} damaged AKEs`);
+  });
+
+  el('btnEmailDamagedScm').addEventListener('click', () => {
+    const { station, date, recipientEmail } = store.state.settings;
+    const subject = formatDamagedSubject({
+      station,
+      airlineCode: uiState.activeAirline,
+      date,
+    });
+    const to = encodeURIComponent(recipientEmail || '');
+    const body = encodeURIComponent(el('damagedScmPre').textContent);
+    window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${body}`;
+  });
+
+  el('btnDownloadDamagedScm').addEventListener('click', () => {
+    const { date } = store.state.settings;
+    const filename = `${uiState.activeAirline}-damaged-ake-${date}.txt`;
+    downloadTextFile(filename, el('damagedScmPre').textContent);
+  });
+
   // Topbar Modals
-  el('btnSummary').addEventListener('click', openSummaryModal);
+  el('btnSummary').addEventListener('click', () => openSummaryModal('stock'));
   el('btnHistory').addEventListener('click', openHistoryModal);
   el('btnSettings').addEventListener('click', () => {
     renderSettingsAirlines();
     el('modalSettings').hidden = false;
   });
 
+  document.querySelectorAll('.summary-tab-btn[data-summary-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.summaryTab = btn.dataset.summaryTab;
+      renderSummaryModalContent();
+    });
+  });
+
   el('btnCopySummary').addEventListener('click', () => {
     copyToClipboard(el('summaryPre').textContent, 'Copied daily summary');
+  });
+
+  el('btnCopySummaryDamaged').addEventListener('click', () => {
+    copyToClipboard(el('summaryDamagedPre').textContent, 'Copied all damaged AKEs');
+  });
+
+  el('btnEmailSummaryDamaged').addEventListener('click', () => {
+    const { station, date, recipientEmail } = store.state.settings;
+    const subject = formatDamagedSubject({ station, date });
+    const to = encodeURIComponent(recipientEmail || '');
+    const body = encodeURIComponent(el('summaryDamagedPre').textContent);
+    window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${body}`;
+  });
+
+  el('btnDownloadSummaryDamaged').addEventListener('click', () => {
+    const { station, date } = store.state.settings;
+    const filename = `${station}-damaged-ake-${date}.txt`;
+    downloadTextFile(filename, el('summaryDamagedPre').textContent);
   });
 
   el('btnClearShift').addEventListener('click', () => {

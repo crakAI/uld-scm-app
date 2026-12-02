@@ -109,10 +109,12 @@ export class StockStore {
       const ulds = this.getULDs(code);
       const manualTally = this.getManualTally(code);
       const serialCount = ulds.length;
+      const damagedCount = ulds.filter((u) => Boolean(u.damaged)).length;
       const effectiveCount = manualTally !== null ? manualTally : serialCount;
       return {
         code,
         serialCount,
+        damagedCount,
         manualTally,
         effectiveCount,
         mismatch: manualTally !== null && manualTally !== serialCount,
@@ -120,7 +122,21 @@ export class StockStore {
     });
   }
 
-  addULD(airlineCode, rawSerial, method = 'keypad') {
+  getDamagedULDs(airlineCode) {
+    return this.getULDs(airlineCode).filter((item) => Boolean(item.damaged));
+  }
+
+  getAllDamagedULDs() {
+    const all = [];
+    for (const code of this.state.airlines) {
+      for (const item of this.getDamagedULDs(code)) {
+        all.push(item);
+      }
+    }
+    return all;
+  }
+
+  addULD(airlineCode, rawSerial, method = 'keypad', { damaged = false } = {}) {
     const code = normalizeAirlineCode(airlineCode);
     const serial = normalizeSerial(rawSerial);
 
@@ -151,6 +167,7 @@ export class StockStore {
       serial,
       uldType: DEFAULT_ULD_TYPE,
       airlineCode: code,
+      damaged: Boolean(damaged),
       addedAt: new Date().toISOString(),
       method,
     };
@@ -171,6 +188,23 @@ export class StockStore {
 
     this.notify();
     return { ok: true, record };
+  }
+
+  toggleULDDamaged(airlineCode, id) {
+    const list = this.getULDs(airlineCode);
+    let updated = null;
+    const nextList = list.map((item) => {
+      if (item.id !== id) return item;
+      updated = { ...item, damaged: !item.damaged };
+      return updated;
+    });
+    if (!updated) return null;
+    this.state.uldsByAirline = {
+      ...this.state.uldsByAirline,
+      [airlineCode]: nextList,
+    };
+    this.notify();
+    return updated;
   }
 
   removeULD(airlineCode, id) {

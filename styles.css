@@ -392,6 +392,7 @@ button {
   font-size: 12px;
   color: var(--text-muted);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -1104,3 +1105,141 @@ button {
   gap: 6px;
   margin-top: 8px;
 }
+
+/* Damaged AKE Styles */
+.badge-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.summary-damaged-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  transition: transform 0.08s ease;
+}
+
+.summary-damaged-btn:active {
+  transform: scale(0.96);
+}
+
+.uld-display.damaged {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.damaged-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.damaged-toggle-bar input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--danger);
+  cursor: pointer;
+}
+
+.damaged-toggle-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.damaged-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.damaged-toggle-bar.active {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.damaged-toggle-bar.active .damaged-toggle-label {
+  color: var(--danger);
+}
+
+.uld-chip.damaged {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.chip-dmg-btn {
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.uld-chip.damaged .chip-dmg-btn {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.serial-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.serial-item.damaged {
+  background: var(--danger-soft);
+}
+
+.serial-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pill-btn.dmg-active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.damaged-export-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.damaged-export-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+

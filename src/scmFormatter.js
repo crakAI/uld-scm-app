@@ -154,6 +154,68 @@ export function formatSCMMessage({
 }
 
 /**
+ * Build a Damaged AKE email subject line.
+ * Example: "VN DAMAGED AKE 30 NOV 26" or "LHR DAMAGED AKE 30 NOV 26"
+ */
+export function formatDamagedSubject({ station = 'LHR', airlineCode = '', date }) {
+  const code = normalizeAirlineCode(airlineCode);
+  const cleanStation = normalizeStationCode(station) || 'LHR';
+  const { subjectDate } = formatDateParts(date);
+  return `${code || cleanStation} DAMAGED AKE ${subjectDate}`;
+}
+
+/**
+ * Build a plain-text export of damaged AKEs (per airline or combined across all airlines).
+ * Example:
+ * LHR DAMAGED AKE - VN 30NOV/0600
+ *
+ * AKE51937VN
+ * AKE50251VN
+ *
+ * TOTAL DAMAGED : 2
+ */
+export function formatDamagedList({
+  station = 'LHR',
+  date,
+  time = '0600',
+  airlineCode = '',
+  ulds = [],
+  uldType = DEFAULT_ULD_TYPE,
+}) {
+  const cleanStation = normalizeStationCode(station) || 'LHR';
+  const { scmDate } = formatDateParts(date);
+  const cleanTime = normalizeTime(time);
+  const cleanOwner = normalizeAirlineCode(airlineCode);
+  const header = cleanOwner
+    ? `${cleanStation} DAMAGED AKE - ${cleanOwner} ${scmDate}/${cleanTime}`
+    : `${cleanStation} DAMAGED AKE ${scmDate}/${cleanTime}`;
+
+  const lines = [];
+  for (const item of ulds) {
+    if (item.damaged === false) continue;
+    const type = (item.uldType || uldType || DEFAULT_ULD_TYPE).toUpperCase();
+    const serial = normalizeSerial(item.serial);
+    const owner = normalizeAirlineCode(item.airlineCode || cleanOwner);
+    if (!isValidSerial(serial) || !isValidAirlineCode(owner)) continue;
+    lines.push(`${type}${serial}${owner}`);
+  }
+
+  if (lines.length === 0) {
+    return {
+      text: `${header}\nNIL\n\nTOTAL DAMAGED : 0`,
+      totalCount: 0,
+      isEmpty: true,
+    };
+  }
+
+  return {
+    text: `${header}\n\n${lines.join('\n')}\n\nTOTAL DAMAGED : ${lines.length}`,
+    totalCount: lines.length,
+    isEmpty: false,
+  };
+}
+
+/**
  * Generate a compact all-airlines count summary text.
  */
 export function formatDailySummary({ station = 'LHR', date, time = '0600', airlines = [] }) {
@@ -163,17 +225,27 @@ export function formatDailySummary({ station = 'LHR', date, time = '0600', airli
 
   const lines = [`${cleanStation} ULD COUNT ${scmDate}/${cleanTime}`, ''];
   let grandTotal = 0;
+  let grandDamaged = 0;
 
   for (const item of airlines) {
     const count = item.effectiveCount;
+    const damaged = item.damagedCount || 0;
     grandTotal += count;
-    const detail =
-      item.manualTally !== null && item.manualTally !== item.serialCount
-        ? ` (${item.serialCount} serials)`
-        : '';
+    grandDamaged += damaged;
+    const notes = [];
+    if (item.manualTally !== null && item.manualTally !== item.serialCount) {
+      notes.push(`${item.serialCount} serials`);
+    }
+    if (damaged > 0) {
+      notes.push(`${damaged} damaged`);
+    }
+    const detail = notes.length > 0 ? ` (${notes.join(', ')})` : '';
     lines.push(`${item.code} : ${count}${detail}`);
   }
 
   lines.push('', `TOTAL : ${grandTotal}`);
+  if (grandDamaged > 0) {
+    lines.push(`TOTAL DAMAGED : ${grandDamaged}`);
+  }
   return lines.join('\n');
 }
