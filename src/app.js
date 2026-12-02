@@ -126,7 +126,6 @@ function renderAirlineList() {
 
   el('grandTotal').textContent = String(grandTotal);
   el('activeAirlinesCount').textContent = `${activeCount} / ${summaries.length}`;
-  el('sampleBanner').hidden = grandTotal > 0;
 
   const listEl = el('airlineList');
   listEl.innerHTML = '';
@@ -686,15 +685,6 @@ function bindEvents() {
   el('btnBack').addEventListener('click', () => {
     uiState.mobileView = 'list';
     renderAll();
-  });
-
-  el('btnLoadSample').addEventListener('click', () => {
-    store.loadSampleVN();
-    uiState.activeAirline = 'VN';
-    uiState.activeTab = 'scm';
-    uiState.mobileView = 'detail';
-    renderAll();
-    showToast('Loaded 30 VN AKE sample units');
   });
 
   el('btnSyncTally').addEventListener('click', () => {

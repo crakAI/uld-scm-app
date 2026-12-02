@@ -20,15 +20,6 @@ export const DEFAULT_AIRLINES = [
   'AH', 'AT', 'BI', 'HY', 'J2', 'KU', 'LY', 'MH', 'R7', 'VN',
 ];
 
-export const SAMPLE_VN_SERIALS = [
-  '51937', '50251', '55313', '51496', '50366',
-  '51631', '51140', '51656', '55107', '55253',
-  '51891', '52399', '52481', '50460', '51771',
-  '52652', '51895', '52406', '51855', '52647',
-  '52394', '52122', '51648', '52441', '50934',
-  '52250', '51156', '52016', '51508', '51459',
-];
-
 function createDefaultState() {
   const { isoDate } = formatDateParts(new Date());
   return {
@@ -301,28 +292,6 @@ export class StockStore {
 
   deleteHistoryItem(id) {
     this.state.history = this.state.history.filter((h) => h.id !== id);
-    this.notify();
-  }
-
-  loadSampleVN() {
-    if (!this.state.airlines.includes('VN')) {
-      this.state.airlines = [...this.state.airlines, 'VN'].sort();
-    }
-    const now = new Date().toISOString();
-    this.state.uldsByAirline = {
-      ...this.state.uldsByAirline,
-      VN: SAMPLE_VN_SERIALS.map((serial, idx) => ({
-        id: `sample-vn-${idx}-${serial}`,
-        serial,
-        uldType: DEFAULT_ULD_TYPE,
-        airlineCode: 'VN',
-        addedAt: now,
-        method: 'sample',
-      })),
-    };
-    const nextManual = { ...this.state.manualTallyByAirline };
-    delete nextManual.VN;
-    this.state.manualTallyByAirline = nextManual;
     this.notify();
   }
 }
