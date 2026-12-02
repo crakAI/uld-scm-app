@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#1d4ed8"/>
+  <!-- Contoured AKE LD3 container silhouette -->
+  <path d="M40 52h112v56l-28 32H40V52z" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <text x="90" y="106" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="700" letter-spacing="2">AKE</text>
+</svg>

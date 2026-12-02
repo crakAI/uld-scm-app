@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ULD SCM" />
+  <meta name="description" content="Mobile-first ULD stock counter and IATA SCM generator for AKE containers with fast keypad entry and camera OCR." />
+  <title>ULD Stock &amp; SCM — AKE Load Control</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">SCM</div>
+        <div>
+          <h1 class="brand-title">ULD Stock</h1>
+          <div id="topbarMeta" class="brand-meta mono">LHR · AKE</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnSummary" class="icon-btn" type="button" title="Daily summary">Summary</button>
+        <button id="btnHistory" class="icon-btn" type="button" title="Saved SCM history">History</button>
+        <button id="btnSettings" class="icon-btn" type="button" title="Settings">Settings</button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace" data-mobile-view="list">
+      <!-- Left / Primary Pane: Airline Count List -->
+      <section class="pane-list" aria-label="Airline stock counts">
+        <div class="summary-strip">
+          <div class="summary-stat">
+            <span class="summary-label">Total AKE</span>
+            <span id="grandTotal" class="summary-value mono">0</span>
+          </div>
+          <div class="summary-stat" style="text-align:right;">
+            <span class="summary-label">Airlines Active</span>
+            <span id="activeAirlinesCount" class="summary-value mono">0 / 10</span>
+          </div>
+        </div>
+
+        <div id="sampleBanner" class="sample-banner" hidden>
+          <span>Want to preview a full 30-unit VN SCM?</span>
+          <button id="btnLoadSample" type="button">Load VN Sample</button>
+        </div>
+
+        <div id="airlineList" class="airline-list" role="list"></div>
+      </section>
+
+      <!-- Right / Detail Pane: Active Airline Entry, Serials & SCM -->
+      <section class="pane-detail" aria-label="Airline ULD workspace">
+        <div class="detail-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button id="btnBack" class="back-btn" type="button">&larr; Airlines</button>
+            <div class="detail-airline-title">
+              <span id="activeAirlineCode" class="detail-airline-code mono">VN</span>
+              <span id="activeAirlineMeta" class="detail-airline-meta mono">0 AKE</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button id="btnOpenScan" class="icon-btn primary" type="button">Scan</button>
+            <button id="btnClearAirline" class="icon-btn danger-ghost" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div id="reconcileNotice" class="sample-banner" style="background:var(--warning-soft); color:var(--warning);" hidden>
+          <span id="reconcileText"></span>
+          <button id="btnSyncTally" type="button" style="background:var(--warning); color:#fff;">Match Serials</button>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="keypad" role="tab" aria-selected="true" type="button">Keypad</button>
+          <button class="tab-btn" data-tab="serials" role="tab" aria-selected="false" type="button">Serials (<span id="tabSerialCount">0</span>)</button>
+          <button class="tab-btn" data-tab="scm" role="tab" aria-selected="false" type="button">SCM</button>
+        </div>
+
+        <!-- TAB 1: Fast Ramp Keypad -->
+        <div id="panelKeypad" class="card">
+          <div id="uldDisplay" class="uld-display">
+            <span class="uld-prefix mono">AKE</span>
+            <div id="serialReadout" class="uld-serial-readout mono">
+              <span class="uld-serial-placeholder">00000</span>
+            </div>
+            <span id="keypadAirlineSuffix" class="uld-suffix mono">VN</span>
+          </div>
+
+          <div class="keypad-meta-bar">
+            <span id="keypadFeedback" class="status-feedback">Type 5-digit serial (auto-adds at 5)</span>
+            <button id="btnUndoLast" class="pill-btn" type="button" disabled>Undo last</button>
+          </div>
+
+          <div class="keypad-grid" id="keypadGrid">
+            <button class="key-btn mono" data-key="1" type="button">1</button>
+            <button class="key-btn mono" data-key="2" type="button">2</button>
+            <button class="key-btn mono" data-key="3" type="button">3</button>
+            <button class="key-btn mono" data-key="4" type="button">4</button>
+            <button class="key-btn mono" data-key="5" type="button">5</button>
+            <button class="key-btn mono" data-key="6" type="button">6</button>
+            <button class="key-btn mono" data-key="7" type="button">7</button>
+            <button class="key-btn mono" data-key="8" type="button">8</button>
+            <button class="key-btn mono" data-key="9" type="button">9</button>
+            <button class="key-btn key-fn" data-key="CLR" type="button">CLR</button>
+            <button class="key-btn mono" data-key="0" type="button">0</button>
+            <button class="key-btn key-fn" data-key="DEL" type="button" aria-label="Backspace">&#9003;</button>
+          </div>
+
+          <div class="keypad-actions">
+            <button id="btnAddSerial" class="btn-primary mono" type="button" disabled>Add AKE</button>
+            <button id="btnScanFromKeypad" class="btn-secondary" type="button">Camera OCR</button>
+          </div>
+
+          <div id="recentChips" class="recent-chips" hidden></div>
+        </div>
+
+        <!-- TAB 2: Serial List -->
+        <div id="panelSerials" class="card" hidden>
+          <input id="serialSearch" class="search-input mono" type="search" placeholder="Filter serials (e.g. 51937)..." autocomplete="off" />
+          <div id="serialListContainer"></div>
+        </div>
+
+        <!-- TAB 3: IATA SCM Output -->
+        <div id="panelScm" class="card" hidden>
+          <div class="scm-controls">
+            <div class="field">
+              <label for="inputStation">Station</label>
+              <input id="inputStation" class="mono" type="text" size="4" maxlength="3" value="LHR" />
+            </div>
+            <div class="field">
+              <label for="inputTime">Time</label>
+              <input id="inputTime" class="mono" type="text" size="4" maxlength="4" inputmode="numeric" value="0600" />
+            </div>
+            <div class="field field-date">
+              <label for="inputDate">Date</label>
+              <input id="inputDate" class="mono" type="date" />
+            </div>
+          </div>
+
+          <div class="time-presets">
+            <button class="pill-btn mono" data-time="0600" type="button">0600</button>
+            <button class="pill-btn mono" data-time="1200" type="button">1200</button>
+            <button class="pill-btn mono" data-time="1800" type="button">1800</button>
+            <button class="pill-btn mono" data-time="NOW" type="button">Now</button>
+            <label style="margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+              <input id="toggleCorrection" type="checkbox" />
+              ***CORRECTION***
+            </label>
+          </div>
+
+          <div class="scm-subject-box">
+            <div style="min-width:0;">
+              <div class="summary-label">Email Subject</div>
+              <div id="scmSubjectText" class="mono" style="font-size:13px; font-weight:700; word-break:break-word;"></div>
+            </div>
+            <button id="btnCopySubject" class="pill-btn" type="button">Copy</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
+            <span id="scmValidationBadge" class="badge-ok">IATA SCM Valid</span>
+            <span id="scmLineMeta" class="mono" style="font-size:12px; color:var(--text-muted);"></span>
+          </div>
+
+          <pre id="scmOutputPre" class="scm-pre mono"></pre>
+
+          <div class="scm-action-row">
+            <button id="btnCopyScm" class="btn-primary" type="button">Copy SCM</button>
+            <button id="btnEmailScm" class="btn-secondary" type="button">Email Draft</button>
+          </div>
+          <div class="scm-action-row" style="margin-top:8px;">
+            <button id="btnShareScm" class="btn-secondary" type="button">Share</button>
+            <button id="btnSaveHistory" class="btn-secondary" type="button">Save to History</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Camera Scan / OCR -->
+  <div id="modalScan" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+      <div class="modal-head">
+        <h2 id="scanTitle" class="modal-title">Camera Scan / OCR (<span id="scanAirlineLabel" class="mono">VN</span>)</h2>
+        <button class="icon-btn" data-close-modal="modalScan" type="button">Close</button>
+      </div>
+
+      <div class="camera-stage" id="cameraStage">
+        <video id="cameraVideo" playsinline muted hidden></video>
+        <canvas id="cameraPreviewCanvas" hidden></canvas>
+        <div id="cameraPlaceholder" style="text-align:center; padding:18px; color:#cbd5e1; font-size:13px;">
+          Aim at an AKE stencil or take/upload a photo
+        </div>
+        <div class="camera-reticle">
+          <span class="mono">ALIGN: AKE 00000 XX</span>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button id="btnStartCamera" class="btn-primary" style="height:44px;" type="button">Start Camera</button>
+        <button id="btnCaptureFrame" class="btn-primary" style="height:44px;" type="button" hidden>Capture &amp; Read</button>
+        <label class="btn-secondary" style="height:44px; cursor:pointer;">
+          Photo / Upload
+          <input id="inputPhotoFile" type="file" accept="image/*" capture="environment" hidden />
+        </label>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;">
+        <button id="btnTorch" class="pill-btn" type="button" hidden>Torch: Off</button>
+        <button id="btnTestPlacard" class="pill-btn" type="button">Test Sample Stencil</button>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-secondary);">
+          <input id="toggleAutoAddScanQuick" type="checkbox" checked />
+          Auto-add 1 match
+        </label>
+        <span id="scanStatus" style="font-size:12px; color:var(--text-muted); margin-left:auto;"></span>
+      </div>
+
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+        <label for="ocrTextInput" style="display:block; font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">
+          iOS Live Text / Paste ULD Text or Previous SCM
+        </label>
+        <textarea id="ocrTextInput" class="search-input mono" style="height:74px; padding:8px 10px; resize:vertical;" placeholder="Tap here on iPhone → Scan Text, or paste AKE51937VN / SCM lines..."></textarea>
+        <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+          <button id="btnParseText" class="pill-btn active" type="button">Extract ULD Codes</button>
+        </div>
+      </div>
+
+      <div id="detectedContainer" hidden>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:12px;">
+          <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Detected ULDs</span>
+          <button id="btnAddDetected" class="icon-btn primary" type="button">Add Selected</button>
+        </div>
+        <div id="detectedList" class="detected-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Daily Summary -->
+  <div id="modalSummary" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+      <div class="modal-head">
+        <h2 id="summaryTitle" class="modal-title">Daily Stock Summary</h2>
+        <button class="icon-btn" data-close-modal="modalSummary" type="button">Close</button>
+      </div>
+      <pre id="summaryPre" class="scm-pre mono"></pre>
+      <div class="scm-action-row">
+        <button id="btnCopySummary" class="btn-primary" type="button">Copy Summary</button>
+        <button id="btnClearShift" class="btn-secondary" style="color:var(--danger);" type="button">Reset Shift</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: History -->
+  <div id="modalHistory" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <div class="modal-head">
+        <h2 id="historyTitle" class="modal-title">Saved SCM History</h2>
+        <button class="icon-btn" data-close-modal="modalHistory" type="button">Close</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings & Airlines -->
+  <div id="modalSettings" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle" class="modal-title">Settings &amp; Airlines</h2>
+        <button class="icon-btn" data-close-modal="modalSettings" type="button">Close</button>
+      </div>
+
+      <div class="field" style="margin-bottom:12px;">
+        <label for="settingsRecipient">Default Email Recipient (optional)</label>
+        <input id="settingsRecipient" type="email" placeholder="e.g. LHR_T4_loadcontrol@airline.com" />
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600; font-size:14px;">Auto-add on 5th digit</div>
+          <div style="font-size:12px; color:var(--text-muted);">Logs AKE serial immediately without tapping Add</div>
+        </div>
+        <label class="switch">
+          <input id="toggleAutoAdd" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600; font-size:14px;">Auto-add single clean scan</div>
+          <div style="font-size:12px; color:var(--text-muted);">Logs photo/OCR match automatically when 1 non-duplicate matches airline</div>
+        </div>
+        <label class="switch">
+          <input id="toggleAutoAddScan" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600; font-size:14px;">Ramp audio tick</div>
+          <div style="font-size:12px; color:var(--text-muted);">Subtle confirmation beep &amp; duplicate alert tone</div>
+        </div>
+        <label class="switch">
+          <input id="toggleSound" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600; font-size:14px;">Appearance</div>
+          <div style="font-size:12px; color:var(--text-muted);">Daylight ramp mode or dark night-shift mode</div>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="pill-btn" data-theme-choice="auto" type="button">Auto</button>
+          <button class="pill-btn" data-theme-choice="light" type="button">Light</button>
+          <button class="pill-btn" data-theme-choice="dark" type="button">Dark</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="font-weight:700; font-size:13px; margin-bottom:8px;">Airline Presets (AKE)</div>
+        <div style="display:flex; gap:8px;">
+          <input id="inputNewAirline" class="search-input mono" style="text-transform:uppercase;" maxlength="2" placeholder="Add code (e.g. QR)" />
+          <button id="btnAddAirline" class="icon-btn primary" style="height:40px; padding:0 16px;" type="button">Add</button>
+        </div>
+        <div id="settingsAirlineTags" class="airline-tag-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
