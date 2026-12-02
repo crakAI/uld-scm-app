@@ -237,6 +237,26 @@ button {
   background: var(--danger-soft);
 }
 
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.list-toolbar .icon-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
 /* Master-Detail Workspace */
 .workspace {
   flex: 1;

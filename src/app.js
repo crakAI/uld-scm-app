@@ -148,6 +148,7 @@ function renderAll() {
 function renderAirlineList() {
   const summaries = store.getAllAirlineSummaries();
   const grandTotal = summaries.reduce((acc, s) => acc + s.effectiveCount, 0);
+  const totalSerials = summaries.reduce((acc, s) => acc + s.serialCount, 0);
   const grandDamaged = summaries.reduce((acc, s) => acc + s.damagedCount, 0);
   const activeCount = summaries.filter((s) => s.effectiveCount > 0).length;
 
@@ -155,6 +156,7 @@ function renderAirlineList() {
   el('activeAirlinesCount').textContent = `${activeCount} / ${summaries.length}`;
   el('grandDamaged').textContent = String(grandDamaged);
   el('btnQuickDamaged').hidden = grandDamaged === 0;
+  el('btnResetAllHome').disabled = grandTotal === 0 && totalSerials === 0;
 
   const listEl = el('airlineList');
   listEl.innerHTML = '';
@@ -686,6 +688,16 @@ function bindEvents() {
   });
 
   el('btnQuickDamaged').addEventListener('click', () => openSummaryModal('damaged'));
+
+  el('btnResetAllHome').addEventListener('click', () => {
+    if (window.confirm('Reset ALL airline counts and AKE serials to zero?')) {
+      store.clearAllStock();
+      uiState.keypadBuffer = '';
+      uiState.markDamaged = false;
+      uiState.highlightedSerial = null;
+      showToast('All counts and serials reset to zero');
+    }
+  });
 
   el('btnSyncTally').addEventListener('click', () => {
     const code = uiState.activeAirline;
