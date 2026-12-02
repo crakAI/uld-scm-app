@@ -17,13 +17,16 @@ import {
 const STORAGE_KEY = 'uld_scm_stock_state_v1';
 
 export const DEFAULT_AIRLINES = [
-  'AH', 'AT', 'BI', 'HY', 'J2', 'KU', 'LY', 'MH', 'R7', 'VN',
+  'AH', 'AT', 'BI', 'HY', 'J2', 'KU', 'LY', 'MH', 'R7', 'VN', 'WB', 'WY',
 ];
+
+const DEFAULT_AIRLINES_VERSION = 2;
 
 function createDefaultState() {
   const { isoDate } = formatDateParts(new Date());
   return {
     airlines: [...DEFAULT_AIRLINES],
+    defaultAirlinesVersion: DEFAULT_AIRLINES_VERSION,
     // Map of airlineCode -> Array<{ id, serial, uldType, airlineCode, addedAt, method }>
     uldsByAirline: {},
     // Optional physical headcount tally per airline (null when synced strictly to serial count)
@@ -59,13 +62,21 @@ export class StockStore {
       if (!parsed.settings?.soundFeedbackSet) {
         mergedSettings.soundFeedback = true;
       }
+      let airlines = Array.isArray(parsed.airlines) && parsed.airlines.length > 0
+        ? [...parsed.airlines]
+        : [...fallback.airlines];
+      if ((parsed.defaultAirlinesVersion || 1) < DEFAULT_AIRLINES_VERSION) {
+        for (const added of ['WB', 'WY']) {
+          if (!airlines.includes(added)) airlines.push(added);
+        }
+        airlines.sort();
+      }
       return {
         ...fallback,
         ...parsed,
+        defaultAirlinesVersion: DEFAULT_AIRLINES_VERSION,
         settings: mergedSettings,
-        airlines: Array.isArray(parsed.airlines) && parsed.airlines.length > 0
-          ? parsed.airlines
-          : fallback.airlines,
+        airlines,
         uldsByAirline: parsed.uldsByAirline || {},
         manualTallyByAirline: parsed.manualTallyByAirline || {},
         correctionByAirline: parsed.correctionByAirline || {},

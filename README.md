@@ -4,7 +4,7 @@ A mobile-first web app / PWA built for daily **AKE** ULD stock counts and error-
 
 ## Features
 
-- **Per-Airline Count List**: Pre-loaded with `AH`, `AT`, `BI`, `HY`, `J2`, `KU`, `LY`, `MH`, `R7`, `VN` (editable in Settings) with quick `− / +` daily counts.
+- **Per-Airline Count List**: Pre-loaded with `AH`, `AT`, `BI`, `HY`, `J2`, `KU`, `LY`, `MH`, `R7`, `VN`, `WB`, `WY` (editable in Settings) with quick `− / +` daily counts.
 - **Fast Ramp Keypad**: Large touch numeric keypad with fixed `AKE` prefix and active airline suffix, auto-add on 5th digit, instant duplicate detection, and undo last.
 - **IATA SCM Formatter**: Outputs exact 5-per-line `.AKE<serial><owner>/....T05` lines, `LHR.DDMMM/HHMM` header, `TOTAL : N` footer, optional `***CORRECTION***` subject toggle, **no default signature**, plus Copy, Email Draft (`mailto:`), Share, and History.
 - **Offline-Ready**: LocalStorage persistence + Service Worker (`sw.js`) + crisp PNG iPhone Home Screen icons.
