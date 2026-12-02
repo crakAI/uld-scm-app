@@ -34,16 +34,34 @@ function playTone(kind = 'ok') {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
     gain.connect(audioCtx.destination);
+
+    if (kind === 'plus' || kind === 'minus') {
+      const startFreq = kind === 'plus' ? 1200 : 760;
+      const endFreq = kind === 'plus' ? 620 : 390;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.028);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      osc.start(now);
+      osc.stop(now + 0.032);
+      return;
+    }
+
     osc.frequency.value = kind === 'ok' ? 880 : 220;
     osc.type = kind === 'ok' ? 'sine' : 'sawtooth';
-    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (kind === 'ok' ? 0.08 : 0.2));
-    osc.start();
-    osc.stop(audioCtx.currentTime + (kind === 'ok' ? 0.09 : 0.21));
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'ok' ? 0.08 : 0.2));
+    osc.start(now);
+    osc.stop(now + (kind === 'ok' ? 0.09 : 0.21));
   } catch {
     // Ignore audio context restrictions
   }
@@ -214,6 +232,7 @@ function renderAirlineList() {
     minusBtn.textContent = '−';
     minusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      playTone('minus');
       store.adjustTally(item.code, -1);
     });
 
@@ -223,6 +242,7 @@ function renderAirlineList() {
     plusBtn.textContent = '+';
     plusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      playTone('plus');
       store.adjustTally(item.code, 1);
     });
 
@@ -879,7 +899,8 @@ function bindEvents() {
     store.updateSettings({ autoAddFiveDigits: e.target.checked });
   });
   el('toggleSound').addEventListener('change', (e) => {
-    store.updateSettings({ soundFeedback: e.target.checked });
+    store.updateSettings({ soundFeedback: e.target.checked, soundFeedbackSet: true });
+    if (e.target.checked) playTone('plus');
   });
 
   document.querySelectorAll('[data-theme-choice]').forEach((btn) => {

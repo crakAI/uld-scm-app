@@ -34,7 +34,8 @@ function createDefaultState() {
       time: '0600',
       recipientEmail: '',
       autoAddFiveDigits: true,
-      soundFeedback: false,
+      soundFeedback: true,
+      soundFeedbackSet: false,
       theme: 'auto', // 'auto' | 'light' | 'dark'
     },
     correctionByAirline: {},
@@ -54,10 +55,14 @@ export class StockStore {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const mergedSettings = { ...fallback.settings, ...(parsed.settings || {}) };
+      if (!parsed.settings?.soundFeedbackSet) {
+        mergedSettings.soundFeedback = true;
+      }
       return {
         ...fallback,
         ...parsed,
-        settings: { ...fallback.settings, ...(parsed.settings || {}) },
+        settings: mergedSettings,
         airlines: Array.isArray(parsed.airlines) && parsed.airlines.length > 0
           ? parsed.airlines
           : fallback.airlines,
