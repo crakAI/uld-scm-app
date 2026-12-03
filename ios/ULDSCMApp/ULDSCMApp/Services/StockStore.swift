@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class StockStore {
-    static let defaultAirlines: [String] = [
+    nonisolated static let defaultAirlines: [String] = [
         "AH", "AT", "BI", "HY", "J2", "KU", "LY", "MH", "R7", "VN", "WB", "WY",
     ]
 
@@ -17,7 +17,7 @@ final class StockStore {
         self.state = StockStore.load(from: storageURL)
     }
 
-    static func defaultStorageURL() -> URL? {
+    nonisolated static func defaultStorageURL() -> URL? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }
