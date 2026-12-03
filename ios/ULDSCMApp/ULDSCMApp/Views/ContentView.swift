@@ -15,62 +15,22 @@ struct ContentView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             NavigationStack(path: $navigationPath) {
-                AirlineListView(
-                    store: store,
-                    onSelectAirline: { code in
-                        navigationPath = [code]
-                    },
-                    onOpenDamagedExport: {
-                        summarySheetTab = .damaged
-                    },
-                    onToast: showToast
-                )
-                .navigationTitle("ULD Stock")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        EmptyView()
-                    }
-
-                    ToolbarItem(placement: .topBarLeading) {
-                        HStack(spacing: 8) {
-                            AKELogoMark()
-                                .frame(width: 32, height: 26)
-                                .accessibilityHidden(true)
-
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("ULD Stock")
-                                    .font(.subheadline.weight(.bold))
-                                Text("\(store.settings.station) · AKE · \(store.settings.time)")
-                                    .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button {
-                            summarySheetTab = .stock
-                        } label: {
-                            Text("Summary")
-                                .font(.caption.weight(.semibold))
-                        }
-
-                        Button {
-                            showHistorySheet = true
-                        } label: {
-                            Image(systemName: "clock.arrow.circlepath")
-                        }
-                        .accessibilityLabel("Saved SCM history")
-
-                        Button {
-                            showSettingsSheet = true
-                        } label: {
-                            Image(systemName: "gearshape")
-                        }
-                        .accessibilityLabel("Settings")
-                    }
+                VStack(spacing: 0) {
+                    homeHeaderBar
+                    Divider()
+                    AirlineListView(
+                        store: store,
+                        onSelectAirline: { code in
+                            navigationPath = [code]
+                        },
+                        onOpenDamagedExport: {
+                            summarySheetTab = .damaged
+                        },
+                        onToast: showToast
+                    )
                 }
+                .background(Color(.systemGroupedBackground))
+                .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: String.self) { airlineCode in
                     AirlineDetailView(
                         store: store,
@@ -113,6 +73,67 @@ struct ContentView: View {
             MailComposerView(draft: draft)
                 .ignoresSafeArea()
         }
+    }
+
+    private var homeHeaderBar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 9) {
+                AKELogoMark()
+                    .frame(width: 34, height: 28)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ULD Stock")
+                        .font(.headline.weight(.bold))
+                    Text("\(store.settings.station) · AKE · \(store.settings.time)")
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer()
+
+            HStack(spacing: 6) {
+                Button {
+                    summarySheetTab = .stock
+                } label: {
+                    Text("Summary")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .frame(height: 34)
+                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
+                        .foregroundStyle(Color.primary)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    showHistorySheet = true
+                } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
+                        .foregroundStyle(Color.primary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Saved SCM history")
+
+                Button {
+                    showSettingsSheet = true
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
+                        .foregroundStyle(Color.primary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Settings")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemGroupedBackground))
     }
 
     private func composeEmail(_ draft: EmailDraft) {

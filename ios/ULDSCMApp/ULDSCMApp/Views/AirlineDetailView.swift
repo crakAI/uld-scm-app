@@ -78,6 +78,7 @@ struct AirlineDetailView: View {
             .padding(.vertical, 12)
         }
         .background(Color(.systemGroupedBackground))
+        .toolbar(.visible, for: .navigationBar)
         .navigationTitle(airlineCode)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
