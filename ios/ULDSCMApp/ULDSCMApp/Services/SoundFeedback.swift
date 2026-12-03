@@ -2,10 +2,11 @@ import AVFoundation
 import Foundation
 import UIKit
 
-/// Synthesizes crisp mechanical click tones (in-memory WAV buffers) and triggers native iOS haptics.
+/// Synthesizes crisp mechanical click tones (in-memory WAV buffers) on a dedicated background
+/// audio queue and triggers native iOS haptics on the main actor.
 @MainActor
 final class SoundFeedback {
-    enum ToneKind {
+    enum ToneKind: Sendable {
         case plus
         case minus
         case ok
@@ -14,34 +15,15 @@ final class SoundFeedback {
 
     static let shared = SoundFeedback()
 
-    private var players: [ToneKind: AVAudioPlayer] = [:]
+    private let audioWorker = AudioWorker()
     private let lightImpact = UIImpactFeedbackGenerator(style: .light)
     private let mediumImpact = UIImpactFeedbackGenerator(style: .medium)
     private let notificationFeedback = UINotificationFeedbackGenerator()
 
     private init() {
-        configureAudioSession()
-        preloadPlayers()
         lightImpact.prepare()
         mediumImpact.prepare()
         notificationFeedback.prepare()
-    }
-
-    private func configureAudioSession() {
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
-        } catch {
-            // Audio session optional in Simulator/restricted contexts
-        }
-    }
-
-    private func preloadPlayers() {
-        players[.plus] = makePlayer(startHz: 1200, endHz: 620, duration: 0.032, amplitude: 0.35, waveform: .triangle)
-        players[.minus] = makePlayer(startHz: 760, endHz: 390, duration: 0.032, amplitude: 0.35, waveform: .triangle)
-        players[.ok] = makePlayer(startHz: 880, endHz: 880, duration: 0.085, amplitude: 0.22, waveform: .sine)
-        players[.error] = makePlayer(startHz: 220, endHz: 180, duration: 0.19, amplitude: 0.28, waveform: .sawtooth)
     }
 
     func play(_ kind: ToneKind, soundEnabled: Bool, hapticEnabled: Bool) {
@@ -62,15 +44,53 @@ final class SoundFeedback {
             }
         }
 
-        guard soundEnabled, let player = players[kind] else { return }
-        player.currentTime = 0
-        player.play()
+        if soundEnabled {
+            audioWorker.play(kind)
+        }
     }
+}
+
+/// Runs all AVAudioSession and AVAudioPlayer work strictly off the main thread to avoid UI stalls.
+private final class AudioWorker: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.crakai.uldscm.audio", qos: .userInteractive)
+    private var players: [SoundFeedback.ToneKind: AVAudioPlayer] = [:]
 
     private enum Waveform {
         case sine
         case triangle
         case sawtooth
+    }
+
+    init() {
+        queue.async { [weak self] in
+            self?.configureAudioSession()
+            self?.preloadPlayers()
+        }
+    }
+
+    func play(_ kind: SoundFeedback.ToneKind) {
+        queue.async { [weak self] in
+            guard let player = self?.players[kind] else { return }
+            player.currentTime = 0
+            player.play()
+        }
+    }
+
+    private func configureAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            // Audio session optional in Simulator/restricted contexts
+        }
+    }
+
+    private func preloadPlayers() {
+        players[.plus] = makePlayer(startHz: 1200, endHz: 620, duration: 0.032, amplitude: 0.35, waveform: .triangle)
+        players[.minus] = makePlayer(startHz: 760, endHz: 390, duration: 0.032, amplitude: 0.35, waveform: .triangle)
+        players[.ok] = makePlayer(startHz: 880, endHz: 880, duration: 0.085, amplitude: 0.22, waveform: .sine)
+        players[.error] = makePlayer(startHz: 220, endHz: 180, duration: 0.19, amplitude: 0.28, waveform: .sawtooth)
     }
 
     private func makePlayer(
