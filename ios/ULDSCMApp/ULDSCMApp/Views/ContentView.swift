@@ -28,14 +28,15 @@ struct ContentView: View {
                 .navigationTitle("ULD Stock")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        EmptyView()
+                    }
+
                     ToolbarItem(placement: .topBarLeading) {
                         HStack(spacing: 8) {
-                            Text("SCM")
-                                .font(.caption.weight(.heavy).monospaced())
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 5)
-                                .background(Color.blue, in: RoundedRectangle(cornerRadius: 7))
-                                .foregroundStyle(.white)
+                            AKELogoMark()
+                                .frame(width: 32, height: 26)
+                                .accessibilityHidden(true)
 
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("ULD Stock")
@@ -134,3 +135,45 @@ struct ContentView: View {
         }
     }
 }
+
+private struct AKEContourShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let w = rect.width
+        let h = rect.height
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.62))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.72, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct AKELogoMark: View {
+    var body: some View {
+        ZStack {
+            AKEContourShape()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255),
+                            Color(red: 29 / 255, green: 78 / 255, blue: 216 / 255),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            AKEContourShape()
+                .stroke(Color.white.opacity(0.35), lineWidth: 1.2)
+
+            Text("AKE")
+                .font(.system(size: 9, weight: .heavy, design: .monospaced))
+                .foregroundStyle(Color.white)
+                .offset(x: -1.5, y: -0.5)
+        }
+    }
+}
+
