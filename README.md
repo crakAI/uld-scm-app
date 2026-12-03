@@ -31,10 +31,12 @@ Connect the repo with **Framework preset: None** and **Output directory: `.`**.
 2. Tap **Share** → **Add to Home Screen** → **Add**.
 3. Open once while online so the Service Worker caches the app for offline ramp use.
 
-## Architecture Map for Future Native iOS SwiftUI Port
+## Native iOS App (SwiftUI)
 
-| Web Module | Future SwiftUI Equivalent |
+A native iOS 17+ SwiftUI Xcode project lives in [`ios/ULDSCMApp/`](./ios/ULDSCMApp/) — see [`ios/README.md`](./ios/README.md) for Xcode & TestFlight setup.
+
+| Web Module | Native iOS SwiftUI Module |
 | --- | --- |
-| `src/scmFormatter.js` | `struct SCMFormatter` (pure Swift unit-testable functions for `.AKE...T05` chunking and subject formatting) |
-| `src/store.js` | `@Observable class StockStore` backed by `@Model` SwiftData entities (`ULDRecord`, `AirlinePreset`, `SCMSnapshot`) |
-| `src/app.js` + `index.html` | `NavigationSplitView` (Count List with stepper → Airline Workspace) + `MFMailComposeViewController` / `ShareLink` |
+| `src/scmFormatter.js` | `ios/ULDSCMApp/ULDSCMApp/Services/SCMFormatter.swift` (`.AKE...T05` chunking, damaged export, daily summary) |
+| `src/store.js` | `ios/ULDSCMApp/ULDSCMApp/Services/StockStore.swift` (`@Observable` store with atomic JSON persistence) |
+| `src/app.js` + `index.html` | `ios/ULDSCMApp/ULDSCMApp/Views/` (SwiftUI views + native haptics/clicks + `MFMailComposeViewController` / `ShareLink`) |
