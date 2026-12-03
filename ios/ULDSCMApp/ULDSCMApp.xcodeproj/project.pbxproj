@@ -22,6 +22,7 @@
 		A10000130000000000000013 /* HistorySheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000013 /* HistorySheetView.swift */; };
 		A10000140000000000000014 /* SettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000014 /* SettingsSheetView.swift */; };
 		A10000150000000000000015 /* MailComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000015 /* MailComposerView.swift */; };
+		A10000180000000000000018 /* SplashOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000210000000000000021 /* SplashOverlayView.swift */; };
 		A10000160000000000000016 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000160000000000000016 /* Assets.xcassets */; };
 		A10000170000000000000017 /* ULDSCMAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000180000000000000018 /* ULDSCMAppTests.swift */; };
 /* End PBXBuildFile section */
@@ -52,6 +53,7 @@
 		B10000130000000000000013 /* HistorySheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistorySheetView.swift; sourceTree = "<group>"; };
 		B10000140000000000000014 /* SettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheetView.swift; sourceTree = "<group>"; };
 		B10000150000000000000015 /* MailComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailComposerView.swift; sourceTree = "<group>"; };
+		B10000210000000000000021 /* SplashOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashOverlayView.swift; sourceTree = "<group>"; };
 		B10000160000000000000016 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10000170000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10000180000000000000018 /* ULDSCMAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULDSCMAppTests.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 				B10000130000000000000013 /* HistorySheetView.swift */,
 				B10000140000000000000014 /* SettingsSheetView.swift */,
 				B10000150000000000000015 /* MailComposerView.swift */,
+				B10000210000000000000021 /* SplashOverlayView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -265,6 +268,7 @@
 				A10000130000000000000013 /* HistorySheetView.swift in Sources */,
 				A10000140000000000000014 /* SettingsSheetView.swift in Sources */,
 				A10000150000000000000015 /* MailComposerView.swift in Sources */,
+				A10000180000000000000018 /* SplashOverlayView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
