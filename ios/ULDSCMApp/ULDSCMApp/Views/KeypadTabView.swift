@@ -72,15 +72,15 @@ struct KeypadTabView: View {
             Group {
                 if keypadBuffer.isEmpty {
                     Text("00000")
-                        .foregroundStyle(.secondary.opacity(0.35))
+                        .foregroundStyle(Color.secondary.opacity(0.35))
                 } else {
                     let remaining = max(0, 5 - keypadBuffer.count)
                     HStack(spacing: 0) {
                         Text(keypadBuffer)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.primary)
                         if remaining > 0 {
                             Text(String(repeating: "·", count: remaining))
-                                .foregroundStyle(.secondary.opacity(0.35))
+                                .foregroundStyle(Color.secondary.opacity(0.35))
                         }
                     }
                 }
@@ -91,7 +91,7 @@ struct KeypadTabView: View {
 
             Text(airlineCode)
                 .font(.system(size: 18, weight: .bold, design: .monospaced))
-                .foregroundStyle(markDamaged ? .red : .blue)
+                .foregroundStyle(markDamaged ? Color.red : Color.blue)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 8))
@@ -132,11 +132,11 @@ struct KeypadTabView: View {
             HStack(spacing: 10) {
                 Image(systemName: markDamaged ? "checkmark.square.fill" : "square")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(markDamaged ? .red : .secondary)
+                    .foregroundStyle(markDamaged ? Color.red : Color.secondary)
 
                 Text("Mark as Damaged")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(markDamaged ? .red : .primary)
+                    .foregroundStyle(markDamaged ? Color.red : Color.primary)
 
                 Spacer()
 
@@ -166,7 +166,7 @@ struct KeypadTabView: View {
         HStack {
             Text(feedbackText.isEmpty ? defaultHint : feedbackText)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(feedbackText.isEmpty ? .secondary : feedbackKind.color)
+                .foregroundStyle(feedbackText.isEmpty ? Color.secondary : feedbackKind.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
 
@@ -224,7 +224,7 @@ struct KeypadTabView: View {
                                 RoundedRectangle(cornerRadius: 12)
                                     .stroke(Color(.separator).opacity(0.35), lineWidth: 1)
                             )
-                            .foregroundStyle(key == "CLR" || key == "DEL" ? .secondary : .primary)
+                            .foregroundStyle(key == "CLR" || key == "DEL" ? Color.secondary : Color.primary)
                         }
                         .buttonStyle(.plain)
                     }
@@ -273,7 +273,7 @@ struct KeypadTabView: View {
                         HStack(spacing: 6) {
                             Text(item.fullCode)
                                 .font(.caption.weight(.bold).monospaced())
-                                .foregroundStyle(item.damaged ? .red : .primary)
+                                .foregroundStyle(item.damaged ? Color.red : Color.primary)
 
                             Button {
                                 if let updated = store.toggleULDDamaged(airlineCode: airlineCode, id: item.id) {
@@ -292,7 +292,7 @@ struct KeypadTabView: View {
                                         item.damaged ? Color.red : Color(.secondarySystemGroupedBackground),
                                         in: RoundedRectangle(cornerRadius: 5)
                                     )
-                                    .foregroundStyle(item.damaged ? .white : .secondary)
+                                    .foregroundStyle(item.damaged ? Color.white : Color.secondary)
                             }
                             .buttonStyle(.plain)
 

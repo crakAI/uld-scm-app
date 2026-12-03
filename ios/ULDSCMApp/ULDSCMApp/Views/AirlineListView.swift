@@ -146,7 +146,7 @@ private struct AirlineRowView: View {
                 HStack(spacing: 12) {
                     Text("\(summary.effectiveCount)")
                         .font(.system(size: 26, weight: .bold, design: .monospaced))
-                        .foregroundStyle(summary.effectiveCount == 0 ? .secondary : .blue)
+                        .foregroundStyle(summary.effectiveCount == 0 ? Color.secondary : Color.blue)
                         .frame(minWidth: 42, alignment: .trailing)
 
                     VStack(alignment: .leading, spacing: 3) {

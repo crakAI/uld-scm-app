@@ -116,7 +116,7 @@ struct SerialsTabView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(active ? Color.blue : Color(.tertiarySystemFill), in: Capsule())
-        .foregroundStyle(active ? .white : .primary)
+        .foregroundStyle(active ? Color.white : Color.primary)
         .buttonStyle(.plain)
     }
 
@@ -159,7 +159,7 @@ struct SerialsTabView: View {
                         item.damaged ? Color.red : Color(.tertiarySystemFill),
                         in: Capsule()
                     )
-                    .foregroundStyle(item.damaged ? .white : .primary)
+                    .foregroundStyle(item.damaged ? Color.white : Color.primary)
             }
             .buttonStyle(.plain)
 

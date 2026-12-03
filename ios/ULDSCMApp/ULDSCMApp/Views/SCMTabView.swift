@@ -214,7 +214,7 @@ struct SCMTabView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(active ? Color.blue : Color(.tertiarySystemFill), in: Capsule())
-                    .foregroundStyle(active ? .white : .primary)
+                    .foregroundStyle(active ? Color.white : Color.primary)
                     .buttonStyle(.plain)
                 }
 
@@ -281,7 +281,7 @@ struct SCMTabView: View {
                     (formattedSCM.isEmpty ? Color.orange : Color.green).opacity(0.16),
                     in: Capsule()
                 )
-                .foregroundStyle(formattedSCM.isEmpty ? .orange : .green)
+                .foregroundStyle(formattedSCM.isEmpty ? Color.orange : Color.green)
 
             Spacer()
 
