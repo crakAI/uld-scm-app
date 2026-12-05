@@ -1435,4 +1435,79 @@ button {
   height: 46px;
 }
 
+/* Daily SCM Required Highlight & Toggle Pill */
+.scm-due-summary {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.scm-clear-btn {
+  color: var(--warning) !important;
+  background: var(--warning-soft) !important;
+}
+
+.airline-main {
+  cursor: pointer;
+}
+
+.airline-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scm-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  touch-action: manipulation;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.scm-toggle-pill:active {
+  transform: scale(0.93);
+}
+
+.scm-toggle-pill.active {
+  background: var(--warning);
+  border-color: var(--warning);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .scm-toggle-pill.active {
+  color: #0f172a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .scm-toggle-pill.active {
+    color: #0f172a;
+  }
+}
+
+.airline-row.scm-required {
+  background: var(--warning-soft);
+  box-shadow: inset 4px 0 0 var(--warning);
+}
+
+.airline-row.scm-required.active {
+  background: var(--warning-soft);
+  box-shadow: inset 4px 0 0 var(--warning);
+}
+
 

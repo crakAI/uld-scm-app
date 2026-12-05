@@ -157,13 +157,19 @@ function renderAirlineList() {
   const grandTotal = summaries.reduce((acc, s) => acc + s.effectiveCount, 0);
   const totalSerials = summaries.reduce((acc, s) => acc + s.serialCount, 0);
   const grandDamaged = summaries.reduce((acc, s) => acc + s.damagedCount, 0);
+  const scmDueCount = summaries.filter((s) => s.scmRequired).length;
   const activeCount = summaries.filter((s) => s.effectiveCount > 0).length;
 
   el('grandTotal').textContent = String(grandTotal);
   el('activeAirlinesCount').textContent = `${activeCount} / ${summaries.length}`;
   el('grandDamaged').textContent = String(grandDamaged);
   el('btnQuickDamaged').hidden = grandDamaged === 0;
-  el('btnResetAllHome').disabled = grandTotal === 0 && totalSerials === 0;
+  el('btnResetAllHome').disabled = grandTotal === 0 && totalSerials === 0 && scmDueCount === 0;
+
+  const scmDueSummary = el('scmDueSummary');
+  scmDueSummary.textContent = `${scmDueCount} SCM today`;
+  scmDueSummary.hidden = scmDueCount === 0;
+  el('btnClearScmHome').hidden = scmDueCount === 0;
 
   const listEl = el('airlineList');
   listEl.innerHTML = '';
@@ -172,14 +178,12 @@ function renderAirlineList() {
     const row = document.createElement('div');
     const rowClasses = ['airline-row'];
     if (item.code === uiState.activeAirline) rowClasses.push('active');
+    if (item.scmRequired) rowClasses.push('scm-required');
     if (item.code === uiState.justLoggedAirline) rowClasses.push('just-logged');
     row.className = rowClasses.join(' ');
     row.setAttribute('role', 'listitem');
 
-    const mainBtn = document.createElement('button');
-    mainBtn.type = 'button';
-    mainBtn.className = 'airline-main';
-    mainBtn.addEventListener('click', () => {
+    const openDetail = () => {
       uiState.activeAirline = item.code;
       uiState.mobileView = 'detail';
       uiState.keypadBuffer = '';
@@ -187,6 +191,19 @@ function renderAirlineList() {
       uiState.serialFilter = 'all';
       uiState.highlightedSerial = null;
       renderAll();
+    };
+
+    const mainArea = document.createElement('div');
+    mainArea.className = 'airline-main';
+    mainArea.setAttribute('role', 'button');
+    mainArea.tabIndex = 0;
+    mainArea.setAttribute('aria-label', `Open ${item.code} workspace`);
+    mainArea.addEventListener('click', openDetail);
+    mainArea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openDetail();
+      }
     });
 
     const countSpan = document.createElement('span');
@@ -196,9 +213,28 @@ function renderAirlineList() {
     const infoDiv = document.createElement('div');
     infoDiv.className = 'airline-info';
 
+    const codeRow = document.createElement('div');
+    codeRow.className = 'airline-code-row';
+
     const codeSpan = document.createElement('span');
     codeSpan.className = 'airline-code mono';
     codeSpan.textContent = item.code;
+
+    const scmBtn = document.createElement('button');
+    scmBtn.type = 'button';
+    scmBtn.className = `scm-toggle-pill mono${item.scmRequired ? ' active' : ''}`;
+    scmBtn.setAttribute('aria-pressed', String(item.scmRequired));
+    scmBtn.title = item.scmRequired
+      ? `Unmark ${item.code} SCM required today`
+      : `Mark ${item.code} as requiring SCM today`;
+    scmBtn.textContent = item.scmRequired ? 'SCM ✓' : 'SCM';
+    scmBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const enabled = store.toggleSCMRequired(item.code);
+      playTone(enabled ? 'plus' : 'minus');
+    });
+
+    codeRow.append(codeSpan, scmBtn);
 
     const subDiv = document.createElement('div');
     subDiv.className = 'airline-sub';
@@ -229,8 +265,8 @@ function renderAirlineList() {
       subDiv.appendChild(dmgBadge);
     }
 
-    infoDiv.append(codeSpan, subDiv);
-    mainBtn.append(countSpan, infoDiv);
+    infoDiv.append(codeRow, subDiv);
+    mainArea.append(countSpan, infoDiv);
 
     const controls = document.createElement('div');
     controls.className = 'row-controls';
@@ -271,7 +307,7 @@ function renderAirlineList() {
 
     stepper.append(minusBtn, plusBtn);
     controls.append(quickBtn, stepper);
-    row.append(mainBtn, controls);
+    row.append(mainArea, controls);
     listEl.appendChild(row);
   }
 }
@@ -888,6 +924,11 @@ function bindEvents() {
   });
 
   el('btnQuickDamaged').addEventListener('click', () => openSummaryModal('damaged'));
+
+  el('btnClearScmHome').addEventListener('click', () => {
+    store.clearAllSCMRequired();
+    showToast('Cleared today’s SCM highlights');
+  });
 
   el('btnResetAllHome').addEventListener('click', () => {
     openConfirmModal({

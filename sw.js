@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uld-scm-pwa-v19';
+const CACHE_NAME = 'uld-scm-pwa-v20';
 const CORE_ASSETS = [
   './',
   './index.html',

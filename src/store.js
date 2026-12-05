@@ -42,6 +42,7 @@ function createDefaultState() {
       theme: 'auto', // 'auto' | 'light' | 'dark'
     },
     correctionByAirline: {},
+    scmRequiredByAirline: {},
     history: [], // Array<{ id, savedAt, airlineCode, subject, body, totalCount }>
   };
 }
@@ -80,6 +81,7 @@ export class StockStore {
         uldsByAirline: parsed.uldsByAirline || {},
         manualTallyByAirline: parsed.manualTallyByAirline || {},
         correctionByAirline: parsed.correctionByAirline || {},
+        scmRequiredByAirline: parsed.scmRequiredByAirline || {},
         history: Array.isArray(parsed.history) ? parsed.history : [],
       };
     } catch {
@@ -134,6 +136,7 @@ export class StockStore {
         manualTally,
         effectiveCount,
         mismatch: manualTally !== null && manualTally !== serialCount,
+        scmRequired: Boolean(this.state.scmRequiredByAirline[code]),
       };
     });
   }
@@ -263,6 +266,7 @@ export class StockStore {
     this.state.uldsByAirline = {};
     this.state.manualTallyByAirline = {};
     this.state.correctionByAirline = {};
+    this.state.scmRequiredByAirline = {};
     this.notify();
   }
 
@@ -300,8 +304,28 @@ export class StockStore {
     delete nextUlds[code];
     const nextManual = { ...this.state.manualTallyByAirline };
     delete nextManual[code];
+    const nextScm = { ...this.state.scmRequiredByAirline };
+    delete nextScm[code];
     this.state.uldsByAirline = nextUlds;
     this.state.manualTallyByAirline = nextManual;
+    this.state.scmRequiredByAirline = nextScm;
+    this.notify();
+  }
+
+  toggleSCMRequired(airlineCode) {
+    const next = { ...this.state.scmRequiredByAirline };
+    if (next[airlineCode]) {
+      delete next[airlineCode];
+    } else {
+      next[airlineCode] = true;
+    }
+    this.state.scmRequiredByAirline = next;
+    this.notify();
+    return Boolean(next[airlineCode]);
+  }
+
+  clearAllSCMRequired() {
+    this.state.scmRequiredByAirline = {};
     this.notify();
   }
 

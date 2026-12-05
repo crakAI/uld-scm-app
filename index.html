@@ -55,8 +55,14 @@
         </div>
 
         <div class="list-toolbar">
-          <span class="summary-label">Airlines</span>
-          <button id="btnResetAllHome" class="icon-btn danger-ghost" type="button" disabled>Reset All</button>
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span class="summary-label">Airlines</span>
+            <span id="scmDueSummary" class="scm-due-summary mono" hidden>0 SCM today</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="btnClearScmHome" class="icon-btn scm-clear-btn" type="button" hidden>Clear SCM</button>
+            <button id="btnResetAllHome" class="icon-btn danger-ghost" type="button" disabled>Reset All</button>
+          </div>
         </div>
 
         <div id="airlineList" class="airline-list" role="list"></div>
