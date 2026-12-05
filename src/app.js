@@ -2,6 +2,7 @@ import {
   formatDailySummary,
   formatDamagedList,
   formatDamagedSubject,
+  formatDateParts,
   formatSCMMessage,
   formatSCMSubject,
   isValidSerial,
@@ -140,7 +141,7 @@ function renderAll() {
   }
 
   const { settings } = store.state;
-  el('topbarMeta').textContent = `${settings.station} · AKE · ${settings.time}`;
+  el('topbarMeta').textContent = `${settings.station} · AKE · ${settings.time}Z`;
   el('workspace').dataset.mobileView = uiState.mobileView;
 
   renderAirlineList();
@@ -588,10 +589,13 @@ function renderSCM() {
   const badge = el('scmValidationBadge');
   if (scm.isEmpty) {
     badge.className = 'badge-warn';
-    badge.textContent = 'No AKE serials logged';
+    badge.textContent = 'AHM 423 · .NIL (no AKE serials)';
   } else {
     badge.className = 'badge-ok';
-    badge.textContent = 'IATA SCM Valid · 5/line · No signature';
+    badge.textContent =
+      scm.damagedCount > 0
+        ? `IATA AHM 423 Valid · 5/line · SI ${scm.damagedCount} DMG`
+        : 'IATA AHM 423 Valid · 5/line · UTC';
   }
 }
 
@@ -1045,8 +1049,15 @@ function bindEvents() {
 
   document.querySelectorAll('.time-presets [data-time]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const val = btn.dataset.time === 'NOW' ? normalizeTime('') : btn.dataset.time;
-      store.updateSettings({ time: val });
+      if (btn.dataset.time === 'NOW') {
+        const now = new Date();
+        store.updateSettings({
+          date: formatDateParts(now).isoDate,
+          time: normalizeTime(''),
+        });
+      } else {
+        store.updateSettings({ time: btn.dataset.time });
+      }
     });
   });
 

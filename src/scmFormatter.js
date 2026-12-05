@@ -13,32 +13,41 @@ const MONTHS_SHORT = [
 
 /**
  * Format a Date (or YYYY-MM-DD string) into IATA DDMMM (e.g. "30NOV")
- * and subject date DD MMM YY (e.g. "30 NOV 26").
+ * and subject date DD MMM YY (e.g. "30 NOV 26") using UTC per AHM 423.
  */
 export function formatDateParts(dateInput) {
-  let date;
+  let year;
+  let monthIndex;
+  let day;
+
   if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
     const [y, m, d] = dateInput.split('-').map(Number);
-    date = new Date(y, m - 1, d);
-  } else if (dateInput instanceof Date && !Number.isNaN(dateInput.getTime())) {
-    date = dateInput;
+    year = y;
+    monthIndex = m - 1;
+    day = d;
   } else {
-    date = new Date();
+    const date =
+      dateInput instanceof Date && !Number.isNaN(dateInput.getTime())
+        ? dateInput
+        : new Date();
+    year = date.getUTCFullYear();
+    monthIndex = date.getUTCMonth();
+    day = date.getUTCDate();
   }
 
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mmm = MONTHS_SHORT[date.getMonth()];
-  const yy = String(date.getFullYear()).slice(-2);
+  const dd = String(day).padStart(2, '0');
+  const mmm = MONTHS_SHORT[monthIndex];
+  const yy = String(year).slice(-2);
 
   return {
     scmDate: `${dd}${mmm}`,           // 30NOV
     subjectDate: `${dd} ${mmm} ${yy}`, // 30 NOV 26
-    isoDate: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${dd}`,
+    isoDate: `${year}-${String(monthIndex + 1).padStart(2, '0')}-${dd}`,
   };
 }
 
 /**
- * Normalize a 4-digit HHMM time string (e.g. "0600").
+ * Normalize a 4-digit UTC HHMM time string (e.g. "0600").
  */
 export function normalizeTime(timeStr) {
   const digits = String(timeStr || '').replace(/\D/g, '').slice(0, 4);
@@ -48,7 +57,7 @@ export function normalizeTime(timeStr) {
     return `${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}`;
   }
   const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+  return `${String(now.getUTCHours()).padStart(2, '0')}${String(now.getUTCMinutes()).padStart(2, '0')}`;
 }
 
 /**
@@ -91,12 +100,13 @@ export function formatSCMSubject({ airlineCode, date, isCorrection = false }) {
 }
 
 /**
- * Build a standard IATA SCM message body (no default signature).
+ * Build a strict IATA AHM 423 Stock Control Message (SCM) body (UTC, no blank lines).
  * Example:
+ * SCM
  * LHR.30NOV/0600
- * .AKE51937VN/50251VN/55313VN/51496VN/50366VN.T05
- *
- * TOTAL : 5
+ * .AKE.51937VN/50251VN/55313VN/51496VN/50366VN.T05
+ * SI TOTAL 5
+ * DAMAGED AKE51937VN
  */
 export function formatSCMMessage({
   station = 'LHR',
@@ -114,6 +124,7 @@ export function formatSCMMessage({
 
   // Group by ULD type (currently all AKE, ready for future multi-type support)
   const grouped = new Map();
+  const damagedIds = [];
   for (const item of ulds) {
     const type = (item.uldType || uldType || DEFAULT_ULD_TYPE).toUpperCase();
     const serial = normalizeSerial(item.serial);
@@ -121,6 +132,9 @@ export function formatSCMMessage({
     if (!isValidSerial(serial) || !isValidAirlineCode(owner)) continue;
     if (!grouped.has(type)) grouped.set(type, []);
     grouped.get(type).push({ serial, owner });
+    if (item.damaged) {
+      damagedIds.push(`${type}${serial}${owner}`);
+    }
   }
 
   const bodyLines = [];
@@ -131,24 +145,32 @@ export function formatSCMMessage({
       const chunk = entries.slice(i, i + MAX_ULDS_PER_LINE);
       const joined = chunk.map((u) => `${u.serial}${u.owner}`).join('/');
       const lineTotal = String(chunk.length).padStart(2, '0');
-      bodyLines.push(`.${type}${joined}.T${lineTotal}`);
+      bodyLines.push(`.${type}.${joined}.T${lineTotal}`);
       totalCount += chunk.length;
     }
   }
 
   if (bodyLines.length === 0) {
     return {
-      text: `${header}\nNIL\n\nTOTAL : 0`,
+      text: `SCM\n${header}\n.NIL`,
       lineCount: 0,
       totalCount: 0,
+      damagedCount: 0,
       isEmpty: true,
     };
   }
 
+  const siLines = [`SI TOTAL ${totalCount}`];
+  for (let i = 0; i < damagedIds.length; i += MAX_ULDS_PER_LINE) {
+    const chunk = damagedIds.slice(i, i + MAX_ULDS_PER_LINE);
+    siLines.push(`DAMAGED ${chunk.join(' ')}`);
+  }
+
   return {
-    text: `${header}\n${bodyLines.join('\n')}\n\nTOTAL : ${totalCount}`,
+    text: `SCM\n${header}\n${bodyLines.join('\n')}\n${siLines.join('\n')}`,
     lineCount: bodyLines.length,
     totalCount,
+    damagedCount: damagedIds.length,
     isEmpty: false,
   };
 }
