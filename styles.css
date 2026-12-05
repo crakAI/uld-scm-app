@@ -439,11 +439,11 @@ button {
   color: var(--success);
 }
 
-/* Home row right-side controls: separated + / - stepper buttons */
+/* Home row right-side controls: quick serial button separated from - / + stepper */
 .row-controls {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 18px;
   flex-shrink: 0;
 }
 
@@ -1336,7 +1336,9 @@ button {
     min-width: 38px;
     font-size: 24px;
   }
-  .row-controls,
+  .row-controls {
+    gap: 14px;
+  }
   .stepper {
     gap: 6px;
   }
