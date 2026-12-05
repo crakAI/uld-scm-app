@@ -1300,4 +1300,137 @@ button {
   opacity: 0.9;
 }
 
+/* Home Screen Quick Serial Button & Modal */
+.quick-serial-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  touch-action: manipulation;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.quick-serial-btn:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.quick-serial-btn:active {
+  transform: scale(0.94);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+@media (max-width: 390px) {
+  .airline-main {
+    gap: 10px;
+  }
+  .airline-count {
+    min-width: 38px;
+    font-size: 24px;
+  }
+  .row-controls,
+  .stepper {
+    gap: 6px;
+  }
+  .stepper button,
+  .quick-serial-btn {
+    width: 38px;
+    height: 40px;
+  }
+}
+
+.airline-row.just-logged {
+  animation: rowLoggedFlash 0.95s ease-out;
+}
+
+@keyframes rowLoggedFlash {
+  0% {
+    background: var(--success-soft);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.airline-row.active.just-logged {
+  animation: rowLoggedFlashActive 0.95s ease-out;
+}
+
+@keyframes rowLoggedFlashActive {
+  0% {
+    background: var(--success-soft);
+  }
+  100% {
+    background: var(--accent-soft);
+  }
+}
+
+.modal-quick-serial-sheet {
+  max-width: 430px;
+  animation: quickSheetIn 0.16s ease-out;
+}
+
+@keyframes quickSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.quick-modal-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.quick-keypad-meta {
+  margin-bottom: 8px;
+  min-height: 22px;
+}
+
+.modal-quick-serial-sheet .uld-display {
+  padding: 11px 14px;
+  margin-bottom: 8px;
+}
+
+.modal-quick-serial-sheet .uld-serial-readout {
+  font-size: 30px;
+  min-height: 36px;
+}
+
+.modal-quick-serial-sheet .damaged-toggle-bar {
+  padding: 8px 11px;
+  margin-bottom: 8px;
+}
+
+.keypad-grid-compact {
+  gap: 7px;
+}
+
+.keypad-grid-compact .key-btn {
+  height: 52px;
+  font-size: 23px;
+}
+
+.modal-quick-serial-sheet .keypad-actions {
+  margin-top: 8px;
+}
+
+.modal-quick-serial-sheet .btn-primary {
+  height: 46px;
+}
+
 

@@ -17,6 +17,10 @@ const uiState = {
   mobileView: 'list',  // 'list' | 'detail'
   keypadBuffer: '',
   markDamaged: false,
+  quickModalAirline: null,
+  quickKeypadBuffer: '',
+  quickMarkDamaged: false,
+  justLoggedAirline: null,
   searchQuery: '',
   serialFilter: 'all', // 'all' | 'damaged'
   summaryTab: 'stock', // 'stock' | 'damaged'
@@ -26,6 +30,8 @@ const uiState = {
 const el = (id) => document.getElementById(id);
 
 let toastTimer = null;
+let quickDupResetTimer = null;
+let justLoggedTimer = null;
 let audioCtx = null;
 
 function playTone(kind = 'ok') {
@@ -163,7 +169,10 @@ function renderAirlineList() {
 
   for (const item of summaries) {
     const row = document.createElement('div');
-    row.className = `airline-row${item.code === uiState.activeAirline ? ' active' : ''}`;
+    const rowClasses = ['airline-row'];
+    if (item.code === uiState.activeAirline) rowClasses.push('active');
+    if (item.code === uiState.justLoggedAirline) rowClasses.push('just-logged');
+    row.className = rowClasses.join(' ');
     row.setAttribute('role', 'listitem');
 
     const mainBtn = document.createElement('button');
@@ -225,6 +234,17 @@ function renderAirlineList() {
     const controls = document.createElement('div');
     controls.className = 'row-controls';
 
+    const quickBtn = document.createElement('button');
+    quickBtn.type = 'button';
+    quickBtn.className = 'quick-serial-btn mono';
+    quickBtn.title = `Quick add ${item.code} AKE serial`;
+    quickBtn.setAttribute('aria-label', `Quick add ${item.code} AKE serial`);
+    quickBtn.textContent = '#';
+    quickBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openQuickSerialModal(item.code);
+    });
+
     const stepper = document.createElement('div');
     stepper.className = 'stepper';
 
@@ -249,7 +269,7 @@ function renderAirlineList() {
     });
 
     stepper.append(minusBtn, plusBtn);
-    controls.append(stepper);
+    controls.append(quickBtn, stepper);
     row.append(mainBtn, controls);
     listEl.appendChild(row);
   }
@@ -701,12 +721,160 @@ function closeConfirmModal() {
   el('modalConfirm').hidden = true;
 }
 
+/* Modal: Quick Serial Entry from Home Screen */
+function setQuickSerialFeedback(text, kind = '') {
+  const node = el('quickSerialFeedback');
+  node.textContent = text;
+  node.className = `status-feedback ${kind}`.trim();
+}
+
+function getQuickSerialDefaultHint() {
+  return store.state.settings.autoAddFiveDigits
+    ? 'Type 5-digit serial (auto-saves & closes)'
+    : 'Type 4 or 5-digit serial, then tap Add';
+}
+
+function renderQuickSerialModal() {
+  const code = uiState.quickModalAirline;
+  if (!code) return;
+
+  const ulds = store.getULDs(code);
+  const damagedCount = store.getDamagedULDs(code).length;
+  const buf = uiState.quickKeypadBuffer;
+  const readout = el('quickSerialReadout');
+  const display = el('quickUldDisplay');
+
+  el('quickSerialAirlineBadge').textContent = code;
+  el('quickSerialAirlineSuffix').textContent = code;
+  el('quickSerialCountMeta').textContent =
+    damagedCount > 0 ? `${ulds.length} AKE · ${damagedCount} DMG` : `${ulds.length} AKE`;
+
+  if (!buf) {
+    readout.innerHTML = '<span class="uld-serial-placeholder">00000</span>';
+  } else {
+    const remaining = Math.max(0, 5 - buf.length);
+    readout.innerHTML = `${buf}<span class="uld-serial-placeholder">${'·'.repeat(remaining)}</span>`;
+  }
+
+  const valid = isValidSerial(buf);
+  display.classList.toggle('ready', valid && !uiState.quickMarkDamaged);
+  display.classList.toggle('damaged', uiState.quickMarkDamaged);
+  display.classList.remove('error');
+
+  el('quickToggleDamaged').checked = uiState.quickMarkDamaged;
+  el('quickDamagedToggleBar').classList.toggle('active', uiState.quickMarkDamaged);
+  el('quickDamagedHint').textContent = store.state.settings.autoAddFiveDigits
+    ? 'Tick before 5th digit'
+    : 'Applies when you tap Add AKE';
+
+  const addBtn = el('btnQuickAddSerial');
+  addBtn.disabled = !valid;
+  if (valid) {
+    addBtn.textContent = uiState.quickMarkDamaged
+      ? `Add AKE${buf}${code} (DMG)`
+      : `Add AKE${buf}${code}`;
+  } else {
+    addBtn.textContent = uiState.quickMarkDamaged
+      ? `Add Damaged AKE · ${code}`
+      : `Add AKE · ${code}`;
+  }
+}
+
+function openQuickSerialModal(airlineCode) {
+  clearTimeout(quickDupResetTimer);
+  uiState.quickModalAirline = airlineCode;
+  uiState.quickKeypadBuffer = '';
+  uiState.quickMarkDamaged = false;
+  setQuickSerialFeedback(getQuickSerialDefaultHint());
+  renderQuickSerialModal();
+  el('modalQuickSerial').hidden = false;
+}
+
+function closeQuickSerialModal() {
+  clearTimeout(quickDupResetTimer);
+  uiState.quickModalAirline = null;
+  uiState.quickKeypadBuffer = '';
+  uiState.quickMarkDamaged = false;
+  el('modalQuickSerial').hidden = true;
+}
+
+function commitQuickSerial() {
+  const code = uiState.quickModalAirline;
+  if (!code) return;
+  const serial = uiState.quickKeypadBuffer;
+  const isDamaged = uiState.quickMarkDamaged;
+  const res = store.addULD(code, serial, 'keypad', { damaged: isDamaged });
+
+  if (!res.ok) {
+    el('quickUldDisplay').classList.add('error');
+    setQuickSerialFeedback(res.message, res.reason === 'duplicate' ? 'warn' : 'err');
+    playTone('err');
+    if (res.reason === 'duplicate') {
+      uiState.highlightedSerial = serial;
+      uiState.quickKeypadBuffer = '';
+      clearTimeout(quickDupResetTimer);
+      quickDupResetTimer = setTimeout(() => {
+        if (!el('modalQuickSerial').hidden) {
+          renderQuickSerialModal();
+        }
+      }, 450);
+    }
+    return;
+  }
+
+  uiState.highlightedSerial = null;
+  uiState.justLoggedAirline = code;
+  clearTimeout(justLoggedTimer);
+  justLoggedTimer = setTimeout(() => {
+    uiState.justLoggedAirline = null;
+  }, 1000);
+
+  playTone('ok');
+  closeQuickSerialModal();
+  renderAirlineList();
+
+  const count = store.getULDs(code).length;
+  showToast(
+    isDamaged
+      ? `Logged AKE${res.record.serial}${code} as DAMAGED (#${count})`
+      : `Logged AKE${res.record.serial}${code} (#${count})`
+  );
+}
+
+function handleQuickKeyInput(key) {
+  clearTimeout(quickDupResetTimer);
+
+  if (key === 'CLR') {
+    uiState.quickKeypadBuffer = '';
+    setQuickSerialFeedback(getQuickSerialDefaultHint());
+    renderQuickSerialModal();
+    return;
+  }
+
+  if (key === 'DEL') {
+    uiState.quickKeypadBuffer = uiState.quickKeypadBuffer.slice(0, -1);
+    renderQuickSerialModal();
+    return;
+  }
+
+  if (/^\d$/.test(key) && uiState.quickKeypadBuffer.length < 5) {
+    uiState.quickKeypadBuffer += key;
+    renderQuickSerialModal();
+    if (uiState.quickKeypadBuffer.length === 5 && store.state.settings.autoAddFiveDigits) {
+      commitQuickSerial();
+    }
+  }
+}
+
 /* Wire Up Events */
 function bindEvents() {
   store.subscribe(() => {
     renderAll();
     if (!el('modalSummary').hidden) {
       renderSummaryModalContent();
+    }
+    if (!el('modalQuickSerial').hidden && uiState.quickModalAirline) {
+      renderQuickSerialModal();
     }
   });
 
@@ -787,6 +955,20 @@ function bindEvents() {
 
   el('btnAddSerial').addEventListener('click', commitKeypadSerial);
 
+  // Quick Serial Modal events
+  el('quickToggleDamaged').addEventListener('change', (e) => {
+    uiState.quickMarkDamaged = e.target.checked;
+    renderQuickSerialModal();
+  });
+
+  el('quickKeypadGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-quick-key]');
+    if (!btn) return;
+    handleQuickKeyInput(btn.dataset.quickKey);
+  });
+
+  el('btnQuickAddSerial').addEventListener('click', commitQuickSerial);
+
   el('btnUndoLast').addEventListener('click', () => {
     const removed = store.undoLastULD(uiState.activeAirline);
     if (removed) {
@@ -807,13 +989,31 @@ function bindEvents() {
     });
   });
 
-  // Desktop keyboard shortcuts when on keypad tab
+  // Desktop keyboard shortcuts for Quick Serial modal & main keypad tab
   window.addEventListener('keydown', (e) => {
+    if (!el('modalQuickSerial').hidden && el('modalConfirm').hidden) {
+      if (/^\d$/.test(e.key)) {
+        e.preventDefault();
+        handleQuickKeyInput(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleQuickKeyInput('DEL');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeQuickSerialModal();
+      } else if (e.key === 'Enter' && isValidSerial(uiState.quickKeypadBuffer)) {
+        e.preventDefault();
+        commitQuickSerial();
+      }
+      return;
+    }
+
     const modalOpen =
       !el('modalConfirm').hidden ||
       !el('modalSettings').hidden ||
       !el('modalSummary').hidden ||
-      !el('modalHistory').hidden;
+      !el('modalHistory').hidden ||
+      !el('modalQuickSerial').hidden;
     if (modalOpen) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
     if (uiState.activeTab !== 'keypad') return;
@@ -1004,6 +1204,7 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       const id = btn.dataset.closeModal;
       if (id === 'modalConfirm') closeConfirmModal();
+      else if (id === 'modalQuickSerial') closeQuickSerialModal();
       else el(id).hidden = true;
     });
   });
@@ -1012,6 +1213,7 @@ function bindEvents() {
     backdrop.addEventListener('click', (e) => {
       if (e.target !== backdrop) return;
       if (backdrop.id === 'modalConfirm') closeConfirmModal();
+      else if (backdrop.id === 'modalQuickSerial') closeQuickSerialModal();
       else backdrop.hidden = true;
     });
   });

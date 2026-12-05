@@ -301,6 +301,56 @@
     </div>
   </div>
 
+  <!-- MODAL: Quick Serial Entry (Home Screen) -->
+  <div id="modalQuickSerial" class="modal-backdrop" hidden>
+    <div class="modal-sheet modal-quick-serial-sheet" role="dialog" aria-modal="true" aria-labelledby="quickSerialTitle">
+      <div class="modal-head">
+        <div class="quick-modal-title-group">
+          <h2 id="quickSerialTitle" class="modal-title">Add AKE · <span id="quickSerialAirlineBadge" class="mono">VN</span></h2>
+          <span id="quickSerialCountMeta" class="detail-airline-meta mono">0 AKE</span>
+        </div>
+        <button class="icon-btn" data-close-modal="modalQuickSerial" type="button">Cancel</button>
+      </div>
+
+      <div id="quickUldDisplay" class="uld-display">
+        <span class="uld-prefix mono">AKE</span>
+        <div id="quickSerialReadout" class="uld-serial-readout mono">
+          <span class="uld-serial-placeholder">00000</span>
+        </div>
+        <span id="quickSerialAirlineSuffix" class="uld-suffix mono">VN</span>
+      </div>
+
+      <label id="quickDamagedToggleBar" class="damaged-toggle-bar">
+        <input id="quickToggleDamaged" type="checkbox" />
+        <span class="damaged-toggle-label">Mark as Damaged</span>
+        <span id="quickDamagedHint" class="damaged-hint">Tick before 5th digit</span>
+      </label>
+
+      <div class="keypad-meta-bar quick-keypad-meta">
+        <span id="quickSerialFeedback" class="status-feedback">Type 5-digit serial (auto-saves &amp; closes)</span>
+      </div>
+
+      <div class="keypad-grid keypad-grid-compact" id="quickKeypadGrid">
+        <button class="key-btn mono" data-quick-key="1" type="button">1</button>
+        <button class="key-btn mono" data-quick-key="2" type="button">2</button>
+        <button class="key-btn mono" data-quick-key="3" type="button">3</button>
+        <button class="key-btn mono" data-quick-key="4" type="button">4</button>
+        <button class="key-btn mono" data-quick-key="5" type="button">5</button>
+        <button class="key-btn mono" data-quick-key="6" type="button">6</button>
+        <button class="key-btn mono" data-quick-key="7" type="button">7</button>
+        <button class="key-btn mono" data-quick-key="8" type="button">8</button>
+        <button class="key-btn mono" data-quick-key="9" type="button">9</button>
+        <button class="key-btn key-fn" data-quick-key="CLR" type="button">CLR</button>
+        <button class="key-btn mono" data-quick-key="0" type="button">0</button>
+        <button class="key-btn key-fn" data-quick-key="DEL" type="button" aria-label="Backspace">&#9003;</button>
+      </div>
+
+      <div class="keypad-actions">
+        <button id="btnQuickAddSerial" class="btn-primary mono" type="button" disabled>Add AKE</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmation Dialog -->
   <div id="modalConfirm" class="modal-backdrop modal-confirm-backdrop" hidden>
     <div class="modal-sheet modal-confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
