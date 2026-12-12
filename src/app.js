@@ -35,6 +35,16 @@ let quickDupResetTimer = null;
 let justLoggedTimer = null;
 let audioCtx = null;
 
+function triggerHaptic(pattern = 12) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // Ignore vibration restrictions
+  }
+}
+
 function playTone(kind = 'ok') {
   if (!store.state.settings.soundFeedback) return;
   try {
