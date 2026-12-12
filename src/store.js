@@ -39,6 +39,7 @@ function createDefaultState() {
       autoAddFiveDigits: true,
       soundFeedback: true,
       soundFeedbackSet: false,
+      vibrationFeedback: true,
       theme: 'auto', // 'auto' | 'light' | 'dark'
     },
     correctionByAirline: {},

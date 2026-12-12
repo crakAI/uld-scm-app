@@ -286,6 +286,20 @@
 
       <div class="toggle-row">
         <div>
+          <div style="font-weight:600; font-size:14px;">Vibration on + / −</div>
+          <div style="font-size:12px; color:var(--text-muted);">Haptic pulse on Android (requires Touch feedback on, Battery Saver off)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button id="btnTestVibrate" class="pill-btn" type="button">Test</button>
+          <label class="switch">
+            <input id="toggleVibrate" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
           <div style="font-weight:600; font-size:14px;">Appearance</div>
           <div style="font-size:12px; color:var(--text-muted);">Daylight ramp mode or dark night-shift mode</div>
         </div>

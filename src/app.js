@@ -35,14 +35,16 @@ let quickDupResetTimer = null;
 let justLoggedTimer = null;
 let audioCtx = null;
 
-function triggerHaptic(pattern = 12) {
+function triggerHaptic(pattern = 35, force = false) {
+  if (!force && !store.state.settings.vibrationFeedback) return false;
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(pattern);
+      return navigator.vibrate(pattern);
     }
   } catch {
     // Ignore vibration restrictions
   }
+  return false;
 }
 
 function playTone(kind = 'ok') {
@@ -301,6 +303,7 @@ function renderAirlineList() {
     minusBtn.textContent = '−';
     minusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      triggerHaptic(30);
       playTone('minus');
       store.adjustTally(item.code, -1);
     });
@@ -311,6 +314,7 @@ function renderAirlineList() {
     plusBtn.textContent = '+';
     plusBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      triggerHaptic(40);
       playTone('plus');
       store.adjustTally(item.code, 1);
     });
@@ -649,6 +653,7 @@ function renderSettingsAirlines() {
   el('settingsRecipient').value = store.state.settings.recipientEmail || '';
   el('toggleAutoAdd').checked = Boolean(store.state.settings.autoAddFiveDigits);
   el('toggleSound').checked = Boolean(store.state.settings.soundFeedback);
+  el('toggleVibrate').checked = store.state.settings.vibrationFeedback !== false;
 
   const grid = el('settingsAirlineTags');
   grid.innerHTML = '';
