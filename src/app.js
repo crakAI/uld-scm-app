@@ -168,14 +168,8 @@ function renderAirlineList() {
   const summaries = store.getAllAirlineSummaries();
   const grandTotal = summaries.reduce((acc, s) => acc + s.effectiveCount, 0);
   const totalSerials = summaries.reduce((acc, s) => acc + s.serialCount, 0);
-  const grandDamaged = summaries.reduce((acc, s) => acc + s.damagedCount, 0);
   const scmDueCount = summaries.filter((s) => s.scmRequired).length;
-  const activeCount = summaries.filter((s) => s.effectiveCount > 0).length;
 
-  el('grandTotal').textContent = String(grandTotal);
-  el('activeAirlinesCount').textContent = `${activeCount} / ${summaries.length}`;
-  el('grandDamaged').textContent = String(grandDamaged);
-  el('btnQuickDamaged').hidden = grandDamaged === 0;
   el('btnResetAllHome').disabled = grandTotal === 0 && totalSerials === 0 && scmDueCount === 0;
 
   const scmDueSummary = el('scmDueSummary');
@@ -712,55 +706,6 @@ function openSummaryModal(initialTab = 'stock') {
   el('modalSummary').hidden = false;
 }
 
-function openHistoryModal() {
-  const listEl = el('historyList');
-  const { history } = store.state;
-  if (history.length === 0) {
-    listEl.innerHTML = '<div class="empty-state">No saved SCMs yet. Open the SCM tab and tap <strong>Save to History</strong>.</div>';
-  } else {
-    listEl.innerHTML = '';
-    for (const item of history) {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.style.marginBottom = '10px';
-      const ts = new Date(item.savedAt).toLocaleString();
-      card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-          <strong class="mono">${item.subject}</strong>
-          <span class="badge-ok mono">${item.totalCount} AKE</span>
-        </div>
-        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">Saved ${ts}</div>
-        <pre class="scm-pre mono" style="max-height:130px; overflow-y:auto;">${item.body}</pre>
-      `;
-      const actions = document.createElement('div');
-      actions.style.display = 'flex';
-      actions.style.gap = '8px';
-      actions.style.marginTop = '8px';
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'pill-btn active';
-      copyBtn.textContent = 'Copy SCM';
-      copyBtn.addEventListener('click', () => copyToClipboard(item.body, 'Copied saved SCM'));
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'pill-btn';
-      delBtn.style.color = 'var(--danger)';
-      delBtn.textContent = 'Delete';
-      delBtn.addEventListener('click', () => {
-        store.deleteHistoryItem(item.id);
-        openHistoryModal();
-      });
-
-      actions.append(copyBtn, delBtn);
-      card.appendChild(actions);
-      listEl.appendChild(card);
-    }
-  }
-  el('modalHistory').hidden = false;
-}
-
 let pendingConfirmAction = null;
 
 function openConfirmModal({ title = 'Confirm', message, confirmLabel = 'Confirm', onConfirm }) {
@@ -938,8 +883,6 @@ function bindEvents() {
     renderAll();
   });
 
-  el('btnQuickDamaged').addEventListener('click', () => openSummaryModal('damaged'));
-
   el('btnClearScmHome').addEventListener('click', () => {
     store.clearAllSCMRequired();
     showToast('Cleared today’s SCM highlights');
@@ -1072,7 +1015,6 @@ function bindEvents() {
       !el('modalConfirm').hidden ||
       !el('modalSettings').hidden ||
       !el('modalSummary').hidden ||
-      !el('modalHistory').hidden ||
       !el('modalQuickSerial').hidden;
     if (modalOpen) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -1150,20 +1092,8 @@ function bindEvents() {
     }
   });
 
-  el('btnSaveHistory').addEventListener('click', () => {
-    const code = uiState.activeAirline;
-    store.saveSnapshot({
-      airlineCode: code,
-      subject: el('scmSubjectText').textContent,
-      body: el('scmOutputPre').textContent,
-      totalCount: store.getULDs(code).length,
-    });
-    showToast(`Saved ${code} SCM to history`);
-  });
-
   // Topbar Modals
   el('btnSummary').addEventListener('click', () => openSummaryModal('stock'));
-  el('btnHistory').addEventListener('click', openHistoryModal);
   el('btnSettings').addEventListener('click', () => {
     renderSettingsAirlines();
     el('modalSettings').hidden = false;
@@ -1178,6 +1108,37 @@ function bindEvents() {
 
   el('btnCopySummary').addEventListener('click', () => {
     copyToClipboard(el('summaryPre').textContent, 'Copied daily summary');
+  });
+
+  el('btnEmailSummary').addEventListener('click', () => {
+    const { station, date, recipientEmail } = store.state.settings;
+    const { subjectDate } = formatDateParts(date);
+    const subject = `${station} ULD STOCK SUMMARY ${subjectDate}`;
+    const to = encodeURIComponent(recipientEmail || '');
+    const body = encodeURIComponent(el('summaryPre').textContent);
+    window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${body}`;
+  });
+
+  el('btnShareSummary').addEventListener('click', async () => {
+    const { station, date } = store.state.settings;
+    const { subjectDate } = formatDateParts(date);
+    const title = `${station} ULD STOCK SUMMARY ${subjectDate}`;
+    const text = el('summaryPre').textContent;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text });
+      } catch {
+        // User canceled share sheet
+      }
+    } else {
+      copyToClipboard(`${title}\n\n${text}`, 'Copied daily summary');
+    }
+  });
+
+  el('btnDownloadSummary').addEventListener('click', () => {
+    const { station, date } = store.state.settings;
+    const filename = `${station}-uld-summary-${date}.txt`;
+    downloadTextFile(filename, el('summaryPre').textContent);
   });
 
   el('btnCopySummaryDamaged').addEventListener('click', () => {
