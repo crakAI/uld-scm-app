@@ -189,19 +189,32 @@
 
   <!-- MODAL: Daily Summary & Damaged Export -->
   <div id="modalSummary" class="modal-backdrop" hidden>
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-sheet modal-summary-sheet" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
       <div class="modal-head">
         <h2 id="summaryTitle" class="modal-title">Daily Stock Summary</h2>
         <button class="icon-btn" data-close-modal="modalSummary" type="button">Close</button>
       </div>
 
-      <div class="tabs" role="tablist" style="margin-bottom:10px;">
+      <div class="tabs tabs-2" role="tablist" style="margin-bottom:10px;">
         <button class="tab-btn summary-tab-btn active" data-summary-tab="stock" role="tab" aria-selected="true" type="button">Stock Summary</button>
         <button class="tab-btn summary-tab-btn" data-summary-tab="damaged" role="tab" aria-selected="false" type="button">Damaged (<span id="summaryDamagedCount">0</span>)</button>
       </div>
 
-      <div id="summaryPanelStock">
-        <pre id="summaryPre" class="scm-pre mono"></pre>
+      <div class="summary-time-bar">
+        <div class="summary-time-input-wrap">
+          <label for="summaryInputTime">Time (UTC)</label>
+          <input id="summaryInputTime" class="mono" type="text" size="4" maxlength="4" inputmode="numeric" value="0600" />
+        </div>
+        <div class="summary-time-presets">
+          <button class="pill-btn mono" data-summary-time="0600" type="button">0600</button>
+          <button class="pill-btn mono" data-summary-time="1200" type="button">1200</button>
+          <button class="pill-btn mono" data-summary-time="1800" type="button">1800</button>
+          <button class="pill-btn mono" data-summary-time="NOW" type="button">Now</button>
+        </div>
+      </div>
+
+      <div id="summaryPanelStock" class="summary-panel">
+        <pre id="summaryPre" class="scm-pre summary-pre mono"></pre>
         <div class="scm-action-row">
           <button id="btnCopySummary" class="btn-primary" type="button">Copy Summary</button>
           <button id="btnEmailSummary" class="btn-secondary" type="button">Email Draft</button>
@@ -210,13 +223,10 @@
           <button id="btnShareSummary" class="btn-secondary" type="button">Share</button>
           <button id="btnDownloadSummary" class="btn-secondary" type="button">Download (.txt)</button>
         </div>
-        <div class="scm-action-row" style="grid-template-columns:1fr; margin-top:8px;">
-          <button id="btnClearShift" class="btn-secondary" style="color:var(--danger);" type="button">Reset Shift</button>
-        </div>
       </div>
 
-      <div id="summaryPanelDamaged" hidden>
-        <pre id="summaryDamagedPre" class="scm-pre mono"></pre>
+      <div id="summaryPanelDamaged" class="summary-panel" hidden>
+        <pre id="summaryDamagedPre" class="scm-pre summary-pre mono"></pre>
         <div class="scm-action-row">
           <button id="btnCopySummaryDamaged" class="btn-primary" type="button">Copy Damaged</button>
           <button id="btnEmailSummaryDamaged" class="btn-secondary" type="button">Email Draft</button>
@@ -225,6 +235,10 @@
           <button id="btnShareSummaryDamaged" class="btn-secondary" type="button">Share</button>
           <button id="btnDownloadSummaryDamaged" class="btn-secondary" type="button">Download (.txt)</button>
         </div>
+      </div>
+
+      <div class="scm-action-row" style="grid-template-columns:1fr; margin-top:8px;">
+        <button id="btnClearShift" class="btn-secondary" style="color:var(--danger);" type="button">Reset Shift</button>
       </div>
     </div>
   </div>

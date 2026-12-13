@@ -1510,4 +1510,70 @@ button {
   box-shadow: inset 4px 0 0 var(--warning);
 }
 
+/* Summary Modal: 2-tab bar, UTC time controls & uniform panel height */
+.tabs.tabs-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.summary-time-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.summary-time-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary-time-input-wrap label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.summary-time-input-wrap input {
+  width: 66px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.summary-time-input-wrap input:focus {
+  border-color: var(--accent);
+}
+
+.summary-time-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.summary-time-presets .pill-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.summary-pre {
+  height: 260px;
+  overflow-y: auto;
+}
+
 

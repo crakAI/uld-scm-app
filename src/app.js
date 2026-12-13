@@ -691,6 +691,14 @@ function renderSummaryModalContent() {
   el('summaryDamagedPre').textContent = damagedReport.text;
   el('summaryDamagedCount').textContent = String(damagedReport.totalCount);
 
+  const summaryTimeInput = el('summaryInputTime');
+  if (summaryTimeInput && document.activeElement !== summaryTimeInput) {
+    summaryTimeInput.value = time;
+  }
+  document.querySelectorAll('[data-summary-time]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.summaryTime === time);
+  });
+
   document.querySelectorAll('.summary-tab-btn[data-summary-tab]').forEach((btn) => {
     const active = btn.dataset.summaryTab === uiState.summaryTab;
     btn.classList.toggle('active', active);
@@ -1103,6 +1111,24 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       uiState.summaryTab = btn.dataset.summaryTab;
       renderSummaryModalContent();
+    });
+  });
+
+  el('summaryInputTime').addEventListener('change', (e) => {
+    store.updateSettings({ time: e.target.value });
+  });
+
+  document.querySelectorAll('[data-summary-time]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.summaryTime === 'NOW') {
+        const now = new Date();
+        store.updateSettings({
+          date: formatDateParts(now).isoDate,
+          time: normalizeTime(''),
+        });
+      } else {
+        store.updateSettings({ time: btn.dataset.summaryTime });
+      }
     });
   });
 
