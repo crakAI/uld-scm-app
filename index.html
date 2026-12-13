@@ -74,13 +74,13 @@
         </div>
 
         <div class="tabs" role="tablist">
-          <button class="tab-btn active" data-tab="keypad" role="tab" aria-selected="true" type="button">Keypad</button>
+          <button class="tab-btn active" data-tab="scm" role="tab" aria-selected="true" type="button">SCM</button>
           <button class="tab-btn" data-tab="serials" role="tab" aria-selected="false" type="button">Serials (<span id="tabSerialCount">0</span>)</button>
-          <button class="tab-btn" data-tab="scm" role="tab" aria-selected="false" type="button">SCM</button>
+          <button class="tab-btn" data-tab="keypad" role="tab" aria-selected="false" type="button">Keypad</button>
         </div>
 
-        <!-- TAB 1: Fast Ramp Keypad -->
-        <div id="panelKeypad" class="card">
+        <!-- TAB 3: Fast Ramp Keypad -->
+        <div id="panelKeypad" class="card" hidden>
           <div id="uldDisplay" class="uld-display">
             <span class="uld-prefix mono">AKE</span>
             <div id="serialReadout" class="uld-serial-readout mono">
@@ -132,8 +132,8 @@
           <div id="serialListContainer"></div>
         </div>
 
-        <!-- TAB 3: IATA SCM Output -->
-        <div id="panelScm" class="card" hidden>
+        <!-- TAB 1: IATA SCM Output -->
+        <div id="panelScm" class="card">
           <div class="scm-controls">
             <div class="field">
               <label for="inputStation">Station</label>

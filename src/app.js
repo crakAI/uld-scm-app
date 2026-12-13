@@ -14,7 +14,7 @@ const store = new StockStore();
 
 const uiState = {
   activeAirline: store.state.airlines.includes('VN') ? 'VN' : store.state.airlines[0] || 'VN',
-  activeTab: 'keypad', // 'keypad' | 'serials' | 'scm'
+  activeTab: 'scm', // 'scm' | 'serials' | 'keypad'
   mobileView: 'list',  // 'list' | 'detail'
   keypadBuffer: '',
   markDamaged: false,
@@ -191,6 +191,7 @@ function renderAirlineList() {
 
     const openDetail = () => {
       uiState.activeAirline = item.code;
+      uiState.activeTab = 'scm';
       uiState.mobileView = 'detail';
       uiState.keypadBuffer = '';
       uiState.markDamaged = false;
