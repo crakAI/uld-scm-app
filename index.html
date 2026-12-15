@@ -25,32 +25,54 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">ULD Stock</h1>
+          <div class="brand-title-row">
+            <h1 class="brand-title">ULD Stock</h1>
+            <span class="dev-badge mono">DEV</span>
+          </div>
           <div id="topbarMeta" class="brand-meta mono">LHR · AKE</div>
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="btnSummary" class="icon-btn" type="button" title="Daily summary">Summary</button>
-        <button id="btnSettings" class="icon-btn" type="button" title="Settings">Settings</button>
+        <button id="btnSettings" class="icon-btn settings-icon-btn" type="button" title="Settings" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
       </div>
     </header>
 
     <main id="workspace" class="workspace" data-mobile-view="list">
       <!-- Left / Primary Pane: Airline Count List -->
       <section class="pane-list" aria-label="Airline stock counts">
+        <div class="home-filter-bar" role="tablist" aria-label="Filter airlines">
+          <button class="filter-chip active" data-home-filter="all" role="tab" aria-selected="true" type="button">
+            All <span id="filterCountAll" class="mono">12</span>
+          </button>
+          <button class="filter-chip filter-chip-scm" data-home-filter="scm" role="tab" aria-selected="false" type="button">
+            SCM Today <span id="filterCountScm" class="mono">0</span>
+          </button>
+          <button class="filter-chip" data-home-filter="active" role="tab" aria-selected="false" type="button">
+            Active <span id="filterCountActive" class="mono">0</span>
+          </button>
+        </div>
 
         <div class="list-toolbar">
-          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-            <span class="summary-label">Airlines</span>
-            <span id="scmDueSummary" class="scm-due-summary mono" hidden>0 SCM today</span>
-          </div>
+          <span id="listToolbarLabel" class="summary-label">Airlines</span>
           <div style="display:flex; align-items:center; gap:6px;">
             <button id="btnClearScmHome" class="icon-btn scm-clear-btn" type="button" hidden>Clear SCM</button>
             <button id="btnResetAllHome" class="icon-btn danger-ghost" type="button" disabled>Reset All</button>
           </div>
         </div>
 
-        <div id="airlineList" class="airline-list" role="list"></div>
+        <div id="airlineList" class="airline-sections" role="list"></div>
+
+        <div class="home-bottom-bar">
+          <button id="btnBottomDamaged" class="home-damaged-btn" type="button" hidden>
+            Damaged (<span id="bottomDamagedCount" class="mono">0</span>)
+          </button>
+          <button id="btnSummary" class="btn-primary home-summary-btn" type="button">Daily Summary</button>
+        </div>
       </section>
 
       <!-- Right / Detail Pane: Active Airline Entry, Serials & SCM -->

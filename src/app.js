@@ -25,6 +25,7 @@ const uiState = {
   searchQuery: '',
   serialFilter: 'all', // 'all' | 'damaged'
   summaryTab: 'stock', // 'stock' | 'damaged'
+  homeFilter: 'all',   // 'all' | 'scm' | 'active'
   highlightedSerial: null,
 };
 
@@ -164,120 +165,104 @@ function renderAll() {
   renderSettingsAirlines();
 }
 
-function renderAirlineList() {
-  const summaries = store.getAllAirlineSummaries();
-  const grandTotal = summaries.reduce((acc, s) => acc + s.effectiveCount, 0);
-  const totalSerials = summaries.reduce((acc, s) => acc + s.serialCount, 0);
-  const scmDueCount = summaries.filter((s) => s.scmRequired).length;
+function createAirlineRowElement(item) {
+  const row = document.createElement('div');
+  const rowClasses = ['airline-row'];
+  if (item.code === uiState.activeAirline) rowClasses.push('active');
+  if (item.scmRequired) rowClasses.push('scm-required');
+  if (item.code === uiState.justLoggedAirline) rowClasses.push('just-logged');
+  row.className = rowClasses.join(' ');
+  row.setAttribute('role', 'listitem');
 
-  el('btnResetAllHome').disabled = grandTotal === 0 && totalSerials === 0 && scmDueCount === 0;
+  const openDetail = () => {
+    uiState.activeAirline = item.code;
+    uiState.activeTab = 'scm';
+    uiState.mobileView = 'detail';
+    uiState.keypadBuffer = '';
+    uiState.markDamaged = false;
+    uiState.serialFilter = 'all';
+    uiState.highlightedSerial = null;
+    renderAll();
+  };
 
-  const scmDueSummary = el('scmDueSummary');
-  scmDueSummary.textContent = `${scmDueCount} SCM today`;
-  scmDueSummary.hidden = scmDueCount === 0;
-  el('btnClearScmHome').hidden = scmDueCount === 0;
-
-  const listEl = el('airlineList');
-  listEl.innerHTML = '';
-
-  for (const item of summaries) {
-    const row = document.createElement('div');
-    const rowClasses = ['airline-row'];
-    if (item.code === uiState.activeAirline) rowClasses.push('active');
-    if (item.scmRequired) rowClasses.push('scm-required');
-    if (item.code === uiState.justLoggedAirline) rowClasses.push('just-logged');
-    row.className = rowClasses.join(' ');
-    row.setAttribute('role', 'listitem');
-
-    const openDetail = () => {
-      uiState.activeAirline = item.code;
-      uiState.activeTab = 'scm';
-      uiState.mobileView = 'detail';
-      uiState.keypadBuffer = '';
-      uiState.markDamaged = false;
-      uiState.serialFilter = 'all';
-      uiState.highlightedSerial = null;
-      renderAll();
-    };
-
-    const mainArea = document.createElement('div');
-    mainArea.className = 'airline-main';
-    mainArea.setAttribute('role', 'button');
-    mainArea.tabIndex = 0;
-    mainArea.setAttribute('aria-label', `Open ${item.code} workspace`);
-    mainArea.addEventListener('click', openDetail);
-    mainArea.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openDetail();
-      }
-    });
-
-    const countSpan = document.createElement('span');
-    countSpan.className = `airline-count mono${item.effectiveCount === 0 ? ' zero' : ''}`;
-    countSpan.textContent = String(item.effectiveCount);
-
-    const infoDiv = document.createElement('div');
-    infoDiv.className = 'airline-info';
-
-    const codeRow = document.createElement('div');
-    codeRow.className = 'airline-code-row';
-
-    const codeSpan = document.createElement('span');
-    codeSpan.className = 'airline-code mono';
-    codeSpan.textContent = item.code;
-
-    const scmBtn = document.createElement('button');
-    scmBtn.type = 'button';
-    scmBtn.className = `scm-toggle-pill mono${item.scmRequired ? ' active' : ''}`;
-    scmBtn.setAttribute('aria-pressed', String(item.scmRequired));
-    scmBtn.title = item.scmRequired
-      ? `Unmark ${item.code} SCM required today`
-      : `Mark ${item.code} as requiring SCM today`;
-    scmBtn.textContent = item.scmRequired ? 'SCM ✓' : 'SCM';
-    scmBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const enabled = store.toggleSCMRequired(item.code);
-      playTone(enabled ? 'plus' : 'minus');
-    });
-
-    codeRow.append(codeSpan, scmBtn);
-
-    const subDiv = document.createElement('div');
-    subDiv.className = 'airline-sub';
-    if (item.serialCount > 0 && item.mismatch) {
-      const diff = item.manualTally - item.serialCount;
-      const badge = document.createElement('span');
-      badge.className = 'badge-warn mono';
-      badge.textContent =
-        diff > 0
-          ? `${item.serialCount}/${item.manualTally} serials · ${diff} left`
-          : `${item.serialCount} serials vs ${item.manualTally} tally`;
-      subDiv.appendChild(badge);
-    } else if (item.serialCount > 0) {
-      const badge = document.createElement('span');
-      badge.className = 'badge-ok mono';
-      badge.textContent = `${item.serialCount} AKE · SCM ready`;
-      subDiv.appendChild(badge);
-    } else if (item.effectiveCount > 0) {
-      subDiv.textContent = 'Count only · tap for SCM';
-    } else {
-      subDiv.textContent = 'Tap for keypad / SCM';
+  const mainArea = document.createElement('div');
+  mainArea.className = 'airline-main';
+  mainArea.setAttribute('role', 'button');
+  mainArea.tabIndex = 0;
+  mainArea.setAttribute('aria-label', `Open ${item.code} workspace`);
+  mainArea.addEventListener('click', openDetail);
+  mainArea.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openDetail();
     }
+  });
 
-    if (item.damagedCount > 0) {
-      const dmgBadge = document.createElement('span');
-      dmgBadge.className = 'badge-danger mono';
-      dmgBadge.textContent = `${item.damagedCount} DMG`;
-      subDiv.appendChild(dmgBadge);
-    }
+  const countSpan = document.createElement('span');
+  countSpan.className = `airline-count mono${item.effectiveCount === 0 ? ' zero' : ''}`;
+  countSpan.textContent = String(item.effectiveCount);
 
-    infoDiv.append(codeRow, subDiv);
-    mainArea.append(countSpan, infoDiv);
+  const infoDiv = document.createElement('div');
+  infoDiv.className = 'airline-info';
 
-    const controls = document.createElement('div');
-    controls.className = 'row-controls';
+  const codeRow = document.createElement('div');
+  codeRow.className = 'airline-code-row';
 
+  const codeSpan = document.createElement('span');
+  codeSpan.className = 'airline-code mono';
+  codeSpan.textContent = item.code;
+
+  const scmBtn = document.createElement('button');
+  scmBtn.type = 'button';
+  scmBtn.className = `scm-toggle-pill mono${item.scmRequired ? ' active' : ''}`;
+  scmBtn.setAttribute('aria-pressed', String(item.scmRequired));
+  scmBtn.title = item.scmRequired
+    ? `Unmark ${item.code} SCM required today`
+    : `Mark ${item.code} as requiring SCM today`;
+  scmBtn.textContent = item.scmRequired ? 'SCM ✓' : 'SCM';
+  scmBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const enabled = store.toggleSCMRequired(item.code);
+    playTone(enabled ? 'plus' : 'minus');
+  });
+
+  codeRow.append(codeSpan, scmBtn);
+
+  const subDiv = document.createElement('div');
+  subDiv.className = 'airline-sub';
+  if (item.serialCount > 0 && item.mismatch) {
+    const diff = item.manualTally - item.serialCount;
+    const badge = document.createElement('span');
+    badge.className = 'badge-warn mono';
+    badge.textContent =
+      diff > 0
+        ? `${item.serialCount}/${item.manualTally} · ${diff} left`
+        : `${item.serialCount} serials vs ${item.manualTally}`;
+    subDiv.appendChild(badge);
+  } else if (item.serialCount > 0) {
+    const badge = document.createElement('span');
+    badge.className = 'badge-ok mono';
+    badge.textContent = 'SCM ready';
+    subDiv.appendChild(badge);
+  }
+
+  if (item.damagedCount > 0) {
+    const dmgBadge = document.createElement('span');
+    dmgBadge.className = 'badge-danger mono';
+    dmgBadge.textContent = `${item.damagedCount} DMG`;
+    subDiv.appendChild(dmgBadge);
+  }
+
+  infoDiv.append(codeRow);
+  if (subDiv.childNodes.length > 0) {
+    infoDiv.append(subDiv);
+  }
+  mainArea.append(countSpan, infoDiv);
+
+  const controls = document.createElement('div');
+  controls.className = 'row-controls';
+
+  if (item.scmRequired) {
     const quickBtn = document.createElement('button');
     quickBtn.type = 'button';
     quickBtn.className = 'quick-serial-btn mono';
@@ -289,35 +274,120 @@ function renderAirlineList() {
       openQuickSerialModal(item.code);
     });
 
-    const stepper = document.createElement('div');
-    stepper.className = 'stepper';
+    const divider = document.createElement('span');
+    divider.className = 'controls-divider';
+    divider.setAttribute('aria-hidden', 'true');
+    controls.append(quickBtn, divider);
+  }
 
-    const minusBtn = document.createElement('button');
-    minusBtn.type = 'button';
-    minusBtn.setAttribute('aria-label', `Decrease ${item.code} tally`);
-    minusBtn.textContent = '−';
-    minusBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      triggerHaptic(30);
-      playTone('minus');
-      store.adjustTally(item.code, -1);
-    });
+  const stepper = document.createElement('div');
+  stepper.className = 'stepper';
 
-    const plusBtn = document.createElement('button');
-    plusBtn.type = 'button';
-    plusBtn.setAttribute('aria-label', `Increase ${item.code} tally`);
-    plusBtn.textContent = '+';
-    plusBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      triggerHaptic(40);
-      playTone('plus');
-      store.adjustTally(item.code, 1);
-    });
+  const minusBtn = document.createElement('button');
+  minusBtn.type = 'button';
+  minusBtn.setAttribute('aria-label', `Decrease ${item.code} tally`);
+  minusBtn.textContent = '−';
+  minusBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerHaptic(30);
+    playTone('minus');
+    store.adjustTally(item.code, -1);
+  });
 
-    stepper.append(minusBtn, plusBtn);
-    controls.append(quickBtn, stepper);
-    row.append(mainArea, controls);
-    listEl.appendChild(row);
+  const plusBtn = document.createElement('button');
+  plusBtn.type = 'button';
+  plusBtn.setAttribute('aria-label', `Increase ${item.code} tally`);
+  plusBtn.textContent = '+';
+  plusBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerHaptic(40);
+    playTone('plus');
+    store.adjustTally(item.code, 1);
+  });
+
+  stepper.append(minusBtn, plusBtn);
+  controls.append(stepper);
+  row.append(mainArea, controls);
+  return row;
+}
+
+function renderAirlineList() {
+  const summaries = store.getAllAirlineSummaries();
+  const grandTotal = summaries.reduce((acc, s) => acc + s.effectiveCount, 0);
+  const totalSerials = summaries.reduce((acc, s) => acc + s.serialCount, 0);
+  const grandDamaged = summaries.reduce((acc, s) => acc + s.damagedCount, 0);
+  const scmItems = summaries.filter((s) => s.scmRequired);
+  const otherItems = summaries.filter((s) => !s.scmRequired);
+  const activeItems = summaries.filter((s) => s.effectiveCount > 0 || s.serialCount > 0);
+  const scmDueCount = scmItems.length;
+
+  el('btnResetAllHome').disabled = grandTotal === 0 && totalSerials === 0 && scmDueCount === 0;
+  el('btnClearScmHome').hidden = scmDueCount === 0;
+
+  // Update filter chips
+  el('filterCountAll').textContent = String(summaries.length);
+  el('filterCountScm').textContent = String(scmDueCount);
+  el('filterCountActive').textContent = String(activeItems.length);
+  document.querySelectorAll('[data-home-filter]').forEach((btn) => {
+    const active = btn.dataset.homeFilter === uiState.homeFilter;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  // Update sticky bottom bar Damaged pill
+  el('bottomDamagedCount').textContent = String(grandDamaged);
+  el('btnBottomDamaged').hidden = grandDamaged === 0;
+
+  const listEl = el('airlineList');
+  listEl.innerHTML = '';
+
+  const renderGroup = (items, sectionTitle = '') => {
+    if (sectionTitle) {
+      const heading = document.createElement('div');
+      heading.className = 'section-label';
+      heading.textContent = sectionTitle;
+      listEl.appendChild(heading);
+    }
+    const groupCard = document.createElement('div');
+    groupCard.className = 'airline-list';
+    for (const item of items) {
+      groupCard.appendChild(createAirlineRowElement(item));
+    }
+    listEl.appendChild(groupCard);
+  };
+
+  if (uiState.homeFilter === 'scm') {
+    el('listToolbarLabel').textContent = 'SCM Today';
+    if (scmItems.length === 0) {
+      listEl.innerHTML =
+        '<div class="card empty-state">No airlines marked for SCM today.<br/>Switch to <strong>All</strong> and tap <strong>SCM</strong> on any airline to pin it here.</div>';
+      return;
+    }
+    renderGroup(scmItems);
+    return;
+  }
+
+  if (uiState.homeFilter === 'active') {
+    el('listToolbarLabel').textContent = 'Active Airlines';
+    if (activeItems.length === 0) {
+      listEl.innerHTML =
+        '<div class="card empty-state">No active counts or serials logged yet.</div>';
+      return;
+    }
+    renderGroup(activeItems);
+    return;
+  }
+
+  // 'all' view: pin SCM Today airlines at top when any are marked
+  if (scmItems.length > 0) {
+    el('listToolbarLabel').textContent = 'SCM Today';
+    renderGroup(scmItems);
+    if (otherItems.length > 0) {
+      renderGroup(otherItems, 'Other Airlines');
+    }
+  } else {
+    el('listToolbarLabel').textContent = 'Airlines';
+    renderGroup(summaries);
   }
 }
 
@@ -891,6 +961,15 @@ function bindEvents() {
     uiState.mobileView = 'list';
     renderAll();
   });
+
+  document.querySelectorAll('[data-home-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.homeFilter = btn.dataset.homeFilter;
+      renderAirlineList();
+    });
+  });
+
+  el('btnBottomDamaged').addEventListener('click', () => openSummaryModal('damaged'));
 
   el('btnClearScmHome').addEventListener('click', () => {
     store.clearAllSCMRequired();
